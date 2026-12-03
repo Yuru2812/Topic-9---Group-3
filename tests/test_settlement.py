@@ -11,12 +11,16 @@ from pathlib import Path
 import pytest
 
 from src.models import DiscountRule, load_ledger_from_json
-from src.settlement_engine import compute_net_balances, simplify_debts
+from src.settlement_engine import (
+    allocate_discount,
+    allocate_with_largest_remainder,
+    compute_net_balances,
+    simplify_debts,
+)
 
 SAMPLE_PATH = Path(__file__).resolve().parents[1] / "data" / "sample_trip.json"
 
 
-@pytest.mark.skip(reason="TODO(M03 & M06): Unskip after M06 implements settlement_engine.py")
 def test_topic9_canonical_scenario_proportional() -> None:
     ledger = load_ledger_from_json(SAMPLE_PATH)
     balances = compute_net_balances(ledger)
@@ -27,10 +31,108 @@ def test_topic9_canonical_scenario_proportional() -> None:
     assert len(transfers) <= 2
 
 
-@pytest.mark.skip(reason="TODO(M03 & M06): Unskip after M06 implements settlement_engine.py")
 def test_topic9_equal_discount_variant() -> None:
     ledger = load_ledger_from_json(SAMPLE_PATH)
     ledger.transactions[2].discount_rule = DiscountRule.EQUAL
     balances = compute_net_balances(ledger)
     assert balances == {"An": 490_000, "Binh": -600_000, "Chi": 110_000}
     assert sum(balances.values()) == 0
+
+
+def test_topic9_variant_where_chi_is_a_diner() -> None:
+    ledger = load_ledger_from_json(SAMPLE_PATH)
+    dinner = ledger.transactions[2]
+    dinner.line_items[0].weights_map = {"Chi": 1}
+    dinner.line_items[2].weights_map = {"Chi": 1, "Binh": 1}
+
+    assert compute_net_balances(ledger) == {
+        "An": 700_000,
+        "Binh": -603_000,
+        "Chi": -97_000,
+    }
+
+
+@pytest.mark.parametrize(
+    ("amount", "expected"),
+    [
+        (1, {"An": 1, "Binh": 0, "Chi": 0}),
+        (2, {"An": 1, "Binh": 1, "Chi": 0}),
+    ],
+)
+def test_largest_remainder_ties_use_participant_id(
+    amount: int, expected: dict[str, int]
+) -> None:
+    assert allocate_with_largest_remainder(
+        amount, {"Chi": 1, "Binh": 1, "An": 1}
+    ) == expected
+
+
+def test_largest_remainder_rejects_negative_amount_and_zero_weights() -> None:
+    with pytest.raises(ValueError, match="non-negative"):
+        allocate_with_largest_remainder(-1, {"An": 1})
+    with pytest.raises(ValueError, match="positive weight"):
+        allocate_with_largest_remainder(10, {"An": 0, "Binh": 0})
+
+
+def test_equal_discount_rejects_negative_net_share() -> None:
+    with pytest.raises(ValueError, match="cannot exceed a participant"):
+        allocate_discount({"An": 10, "Binh": 90}, 40, DiscountRule.EQUAL)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        (
+            lambda ledger: setattr(ledger.transactions[2], "gross_amount", 400_001),
+            "line items",
+        ),
+        (
+            lambda ledger: setattr(ledger.transactions[1], "parent_tx_id", "missing"),
+            "missing or non-expense",
+        ),
+        (
+            lambda ledger: setattr(
+                ledger.transactions[1], "gross_amount", 1_200_001
+            ),
+            "exceeds effective paid",
+        ),
+    ],
+)
+def test_invalid_refund_or_line_item_total_is_rejected(mutation, message: str) -> None:
+    ledger = load_ledger_from_json(SAMPLE_PATH)
+    mutation(ledger)
+
+    with pytest.raises(ValueError, match=message):
+        compute_net_balances(ledger)
+
+
+def test_full_refund_and_empty_ledger_balances() -> None:
+    ledger = load_ledger_from_json(SAMPLE_PATH)
+    ledger.transactions = ledger.transactions[:2]
+    ledger.transactions[1].gross_amount = 1_200_000
+    assert compute_net_balances(ledger) == {
+        "An": 1_200_000,
+        "Binh": -1_200_000,
+        "Chi": 0,
+    }
+
+    ledger.transactions = []
+    assert compute_net_balances(ledger) == {"An": 0, "Binh": 0, "Chi": 0}
+
+
+def test_debt_simplification_conserves_balances_and_handles_zero() -> None:
+    transfers = simplify_debts({"An": 493_000, "Binh": -603_000, "Chi": 110_000})
+    assert [
+        (transfer.from_participant, transfer.to_participant, transfer.amount)
+        for transfer in transfers
+    ] == [
+        ("Binh", "An", 493_000),
+        ("Binh", "Chi", 110_000),
+    ]
+    assert len(transfers) <= 2
+    assert simplify_debts({"An": 0, "Binh": 0}) == []
+
+
+def test_debt_simplification_rejects_unbalanced_input() -> None:
+    with pytest.raises(ValueError, match="sum to zero"):
+        simplify_debts({"An": 10, "Binh": -9})
