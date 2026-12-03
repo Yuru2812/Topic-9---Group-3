@@ -57,7 +57,7 @@ Với mỗi `EXPENSE`, phân bổ từng `LineItem` theo `weights_map` rồi c�
 * `PROPORTIONAL`: dùng phần gross làm trọng số.
 * `EQUAL`: chia đều cho thành viên có `gross_share > 0`. Nếu phần discount làm `net_share[p] < 0`, dữ liệu bị từ chối.
 
-Hàm dùng chung `compute_tx_gross_shares(tx, refunds_for_tx, participants)` thực hiện đúng thứ tự này; validator cũng dùng hàm đó để kiểm tra discount, tránh hai module áp dụng cách làm tròn khác nhau.
+Hàm dùng chung `compute_tx_gross_shares(tx, refunds_for_tx, participants)` thực hiện đúng thứ tự này. Validator cần dùng hàm đó khi kiểm tra discount để tránh hai module áp dụng cách làm tròn khác nhau.
 
 $$net\_share[p] = gross\_share[p] - discount\_share[p]$$
 
