@@ -301,7 +301,9 @@ FUNCTION ComputeSettlement(participants, transactions):
         gross_share <- AllocateLargestRemainder(
           tx.gross_amount - refund_total, gross_share
         )
-      IF tx.discount_rule == PROPORTIONAL:
+      IF tx.discount_amount == 0:
+        discount_share <- zero for every active participant
+      ELSE IF tx.discount_rule == PROPORTIONAL:
         discount_share <- AllocateLargestRemainder(
           tx.discount_amount, gross_share
         )

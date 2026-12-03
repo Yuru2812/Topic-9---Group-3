@@ -218,7 +218,12 @@ def compute_allocations(ledger: TripLedger) -> list[Allocation]:
         if not tx.tx_id or tx.tx_id in transactions_by_id:
             raise ValueError(f"transaction ID must be non-empty and unique: {tx.tx_id!r}")
         transactions_by_id[tx.tx_id] = tx
-        if tx.status.value != "VALID" or not tx.proof_ref.strip():
+        if (
+            tx.status.value != "VALID"
+            or not isinstance(tx.proof_ref, str)
+            or not tx.proof_ref.strip()
+            or tx.proof_ref.strip().lower() in {"none", "null"}
+        ):
             raise ValueError(
                 f"transaction {tx.tx_id!r} is not valid or has no proof_ref"
             )
