@@ -7,14 +7,17 @@ hãy bỏ decorator @pytest.mark.skip và bổ sung thêm các edge cases của 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 import pytest
 
-from src.models import DiscountRule, load_ledger_from_json
+from src.models import DiscountRule, SplitType, load_ledger_from_json
 from src.settlement_engine import (
     allocate_discount,
     allocate_with_largest_remainder,
+    compute_allocations,
     compute_net_balances,
+    compute_tx_gross_shares,
     simplify_debts,
 )
 
@@ -77,6 +80,79 @@ def test_largest_remainder_rejects_negative_amount_and_zero_weights() -> None:
 def test_equal_discount_rejects_negative_net_share() -> None:
     with pytest.raises(ValueError, match="cannot exceed a participant"):
         allocate_discount({"An": 10, "Binh": 90}, 40, DiscountRule.EQUAL)
+
+
+def test_refund_rounding_is_shared_with_equal_discount_validation_case() -> None:
+    ledger = load_ledger_from_json(SAMPLE_PATH)
+    dinner = ledger.transactions[2]
+    dinner.gross_amount = 5
+    dinner.discount_amount = 3
+    dinner.discount_rule = DiscountRule.EQUAL
+    dinner.line_items = [
+        replace(
+            dinner.line_items[0],
+            item_id="LI01",
+            amount=1,
+            split_type=SplitType.INDIVIDUAL,
+            weights_map={"An": 1},
+        ),
+        replace(
+            dinner.line_items[1],
+            item_id="LI02",
+            amount=4,
+            split_type=SplitType.WEIGHTED,
+            weights_map={"An": 1, "Binh": 2},
+        ),
+    ]
+    refund = ledger.transactions[1]
+    refund.parent_tx_id = dinner.tx_id
+    refund.gross_amount = 2
+
+    assert compute_tx_gross_shares(
+        dinner, [refund], ledger.active_participant_ids()
+    ) == {"An": 1, "Binh": 2, "Chi": 0}
+    with pytest.raises(ValueError, match="cannot exceed a participant"):
+        compute_allocations(ledger)
+
+
+def test_refund_rounding_opposite_case_remains_valid() -> None:
+    ledger = load_ledger_from_json(SAMPLE_PATH)
+    dinner = ledger.transactions[2]
+    dinner.gross_amount = 4
+    dinner.discount_amount = 3
+    dinner.discount_rule = DiscountRule.EQUAL
+    dinner.line_items = [
+        replace(
+            dinner.line_items[0],
+            item_id="LI01",
+            amount=1,
+            split_type=SplitType.WEIGHTED,
+            weights_map={"An": 1, "Binh": 1},
+        ),
+        replace(
+            dinner.line_items[1],
+            item_id="LI02",
+            amount=3,
+            split_type=SplitType.WEIGHTED,
+            weights_map={"An": 1, "Binh": 4},
+        ),
+    ]
+    refund = ledger.transactions[1]
+    refund.parent_tx_id = dinner.tx_id
+    refund.gross_amount = 1
+
+    assert compute_tx_gross_shares(
+        dinner, [refund], ledger.active_participant_ids()
+    ) == {"An": 2, "Binh": 1, "Chi": 0}
+    dinner_allocations = [
+        allocation
+        for allocation in compute_allocations(ledger)
+        if allocation.tx_id == dinner.tx_id
+    ]
+    assert {
+        allocation.participant_id: allocation.net_share
+        for allocation in dinner_allocations
+    } == {"An": 0, "Binh": 0, "Chi": 0}
 
 
 @pytest.mark.parametrize(

@@ -8,9 +8,16 @@ hạch toán Refund chéo người và Greedy Debt Simplification.
 from __future__ import annotations
 
 import heapq
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 
-from src.models import Allocation, DiscountRule, Transfer, TripLedger
+from src.models import (
+    Allocation,
+    DiscountRule,
+    Transfer,
+    Transaction,
+    TripLedger,
+    TxType,
+)
 
 
 def _validate_amount(amount: int, name: str) -> None:
@@ -59,6 +66,89 @@ def allocate_with_largest_remainder(
     if sum(result.values()) != total_amount:
         raise ArithmeticError("largest-remainder allocation did not conserve the amount")
     return result
+
+
+def compute_tx_gross_shares(
+    tx: Transaction,
+    refunds_for_tx: Sequence[Transaction],
+    participants: Iterable[str],
+) -> dict[str, int]:
+    """Allocate an expense's post-refund gross across participants.
+
+    The order is fixed: allocate each line item, aggregate by participant, then
+    proportionally rescale the aggregate once for transaction-level refunds.
+    """
+    if tx.tx_type != TxType.EXPENSE:
+        raise ValueError(f"transaction {tx.tx_id!r} must be an EXPENSE")
+    participant_ids = list(participants)
+    if not participant_ids or any(
+        not isinstance(participant_id, str) or not participant_id
+        for participant_id in participant_ids
+    ):
+        raise ValueError("participants must contain non-empty participant IDs")
+    if len(set(participant_ids)) != len(participant_ids):
+        raise ValueError("participant IDs must be unique")
+    participant_set = set(participant_ids)
+
+    _validate_amount(tx.gross_amount, f"gross_amount[{tx.tx_id!r}]")
+    _validate_amount(tx.discount_amount, f"discount_amount[{tx.tx_id!r}]")
+    if tx.discount_amount > tx.gross_amount:
+        raise ValueError(
+            f"discount for expense {tx.tx_id!r} exceeds gross_amount"
+        )
+    if not tx.line_items:
+        raise ValueError(f"expense {tx.tx_id!r} must contain line items")
+
+    gross_shares = {participant_id: 0 for participant_id in participant_ids}
+    line_item_total = 0
+    for item in sorted(tx.line_items, key=lambda line_item: line_item.item_id):
+        _validate_amount(item.amount, f"amount[{item.item_id!r}]")
+        if not item.weights_map:
+            raise ValueError(f"line item {item.item_id!r} has no weights")
+        if any(
+            participant_id not in participant_set
+            for participant_id in item.weights_map
+        ):
+            raise ValueError(
+                f"line item {item.item_id!r} refers to an unknown participant"
+            )
+        item_shares = allocate_with_largest_remainder(
+            item.amount, item.weights_map
+        )
+        for participant_id, amount in item_shares.items():
+            gross_shares[participant_id] += amount
+        line_item_total += item.amount
+
+    if line_item_total != tx.gross_amount:
+        raise ValueError(
+            f"line items for expense {tx.tx_id!r} total "
+            f"{line_item_total}, expected {tx.gross_amount}"
+        )
+
+    total_refund = 0
+    for refund in refunds_for_tx:
+        if refund.tx_type != TxType.REFUND or refund.parent_tx_id != tx.tx_id:
+            raise ValueError(
+                f"refund {refund.tx_id!r} does not reference expense {tx.tx_id!r}"
+            )
+        _validate_amount(refund.gross_amount, f"gross_amount[{refund.tx_id!r}]")
+        if refund.gross_amount <= 0:
+            raise ValueError(f"refund {refund.tx_id!r} must have a positive amount")
+        total_refund += refund.gross_amount
+
+    effective_paid = tx.gross_amount - tx.discount_amount
+    if total_refund > effective_paid:
+        raise ValueError(
+            f"refund total for expense {tx.tx_id!r} exceeds effective paid"
+        )
+    if total_refund:
+        gross_shares = allocate_with_largest_remainder(
+            tx.gross_amount - total_refund, gross_shares
+        )
+    return {
+        participant_id: gross_shares[participant_id]
+        for participant_id in sorted(participant_ids)
+    }
 
 
 def allocate_discount(
@@ -178,33 +268,17 @@ def compute_allocations(ledger: TripLedger) -> list[Allocation]:
                 f"refund {refunds[0].tx_id!r} references a missing or non-expense "
                 f"transaction {parent_tx_id!r}"
             )
-        total_refund = sum(refund.gross_amount for refund in refunds)
-        effective_paid = parent.gross_amount - parent.discount_amount
-        if total_refund > effective_paid:
-            raise ValueError(
-                f"refund total for expense {parent_tx_id!r} exceeds effective paid"
-            )
 
     allocations: list[Allocation] = []
     for tx in ledger.transactions:
         if tx.tx_type.value != "EXPENSE":
             continue
 
-        gross_shares = {participant_id: 0 for participant_id in participant_ids}
-        for item in tx.line_items:
-            item_shares = allocate_with_largest_remainder(
-                item.amount, item.weights_map
-            )
-            for participant_id, amount in item_shares.items():
-                gross_shares[participant_id] += amount
-
-        total_refund = sum(
-            refund.gross_amount for refund in refunds_by_expense.get(tx.tx_id, [])
+        gross_shares = compute_tx_gross_shares(
+            tx,
+            refunds_by_expense.get(tx.tx_id, []),
+            participant_ids,
         )
-        if total_refund:
-            gross_shares = allocate_with_largest_remainder(
-                tx.gross_amount - total_refund, gross_shares
-            )
 
         discount_shares = allocate_discount(
             gross_shares, tx.discount_amount, tx.discount_rule
