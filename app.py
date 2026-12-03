@@ -70,14 +70,28 @@ def _next_tx_id(ledger: TripLedger) -> str:
     return f"TX{idx:02d}"
 
 
-def _next_item_id(ledger: TripLedger, extra_count: int = 0) -> str:
+def _next_item_id(
+    ledger: TripLedger, staged_items: list[LineItem] | None = None
+) -> str:
     existing = {
-        item.item_id for tx in ledger.transactions for item in tx.line_items
+        item.item_id.strip()
+        for tx in ledger.transactions
+        for item in tx.line_items
     }
-    idx = len(existing) + extra_count + 1
+    if staged_items is None:
+        staged_items = st.session_state.get("staged_line_items", [])
+    existing.update(item.item_id.strip() for item in staged_items)
+    idx = len(existing) + 1
     while f"LI{idx:02d}" in existing:
         idx += 1
     return f"LI{idx:02d}"
+
+
+def _tx_id_exists(ledger: TripLedger, raw_tx_id: str) -> bool:
+    clean = raw_tx_id.strip()
+    return bool(clean) and any(
+        tx.tx_id.strip() == clean for tx in ledger.transactions
+    )
 
 
 def _load_sample_ledger() -> TripLedger:
@@ -99,7 +113,7 @@ def _load_unclarified_demo_ledger() -> TripLedger:
             discount_rule=DiscountRule.PROPORTIONAL,
             line_items=[
                 LineItem(
-                    item_id=_next_item_id(ledger),
+                    item_id=_next_item_id(ledger, staged_items=[]),
                     item_name="Đồ uống nhóm",
                     amount=150_000,
                     split_type=SplitType.SHARED,
@@ -207,6 +221,8 @@ def _fallback_summary_rows(
     fair_share = {pid: 0 for pid in active_ids}
 
     for tx in ledger.transactions:
+        if tx.status != TxStatus.VALID:
+            continue
         if tx.tx_type == TxType.EXPENSE and tx.payer_id in paid:
             paid[tx.payer_id] += tx.gross_amount - tx.discount_amount
         elif tx.tx_type == TxType.REFUND and tx.refund_recipient_id in refund_rec:
@@ -480,11 +496,19 @@ def _render_tab1_ledger(
             if not new_proof.strip():
                 st.error("Vui lòng nhập mã chứng từ `proof_ref` trước khi xác nhận.")
             else:
+                missing_after: list[str] = []
+
                 def _fix_proof(target_ledger: TripLedger) -> None:
                     for item in target_ledger.transactions:
                         if item.tx_id == target_id:
                             item.proof_ref = new_proof.strip()
-                            item.status = TxStatus.VALID
+                            remaining = item.missing_required_fields
+                            missing_after.extend(remaining)
+                            item.status = (
+                                TxStatus.NEEDS_CLARIFICATION
+                                if remaining
+                                else TxStatus.VALID
+                            )
                             break
 
                 ok, msg = _apply_ledger_edit(
@@ -493,7 +517,13 @@ def _render_tab1_ledger(
                     reason=f"Bổ sung chứng từ cho {target_id}",
                     edit_fn=_fix_proof,
                 )
-                _set_flash("success" if ok else "error", msg)
+                if ok and missing_after:
+                    _set_flash(
+                        "warning",
+                        f"Đã lưu proof_ref cho {target_id}, nhưng vẫn giữ NEEDS_CLARIFICATION vì còn thiếu: {', '.join(missing_after)}.",
+                    )
+                else:
+                    _set_flash("success" if ok else "error", msg)
                 st.rerun()
 
     st.markdown("---")
@@ -550,19 +580,24 @@ def _render_tab1_ledger(
 
         b1, b2 = st.columns([1, 1])
         if b1.button("➕ Thêm dòng món vào danh sách tạm", key="btn_stage_item"):
-            if not item_name or not weights_map:
+            if _tx_id_exists(ledger, tx_id):
+                st.error(f"Mã giao dịch '{tx_id.strip()}' đã tồn tại trong sổ.")
+            elif not item_name or not weights_map:
                 st.error("Cần nhập tên món và chọn ít nhất 1 người hưởng có trọng số > 0.")
             else:
-                st.session_state["staged_line_items"].append(
-                    LineItem(
-                        item_id=_next_item_id(ledger, len(st.session_state["staged_line_items"])),
+                try:
+                    staged_item = LineItem(
+                        item_id=_next_item_id(ledger, st.session_state["staged_line_items"]),
                         item_name=item_name,
                         amount=item_amount,
                         split_type=split_type,
                         weights_map=weights_map,
                     )
-                )
-                st.rerun()
+                except (ValueError, TypeError) as exc:
+                    st.error(str(exc))
+                else:
+                    st.session_state["staged_line_items"].append(staged_item)
+                    st.rerun()
 
         if st.session_state["staged_line_items"] and b2.button(
             "Xóa danh sách món tạm", key="btn_clear_staged"
@@ -578,32 +613,47 @@ def _render_tab1_ledger(
             )
 
         if st.button("Lưu giao dịch EXPENSE", type="primary", key="btn_save_expense"):
+            clean_tx_id = tx_id.strip()
+            clean_title = title.strip()
+            if not clean_tx_id or not clean_title:
+                st.error("Cần nhập đầy đủ mã giao dịch và mô tả khoản chi.")
+                return
+            if _tx_id_exists(ledger, clean_tx_id):
+                st.error(f"Mã giao dịch '{clean_tx_id}' đã tồn tại trong sổ.")
+                return
+
             items = list(st.session_state["staged_line_items"])
             if not items:
                 if not item_name or not weights_map:
                     st.error("Vui lòng nhập tên món và chọn ít nhất 1 người hưởng.")
                     return
-                items = [
-                    LineItem(
-                        item_id=_next_item_id(ledger),
-                        item_name=item_name,
-                        amount=item_amount,
-                        split_type=split_type,
-                        weights_map=weights_map,
-                    )
-                ]
+                try:
+                    items = [
+                        LineItem(
+                            item_id=_next_item_id(
+                                ledger, st.session_state["staged_line_items"]
+                            ),
+                            item_name=item_name,
+                            amount=item_amount,
+                            split_type=split_type,
+                            weights_map=weights_map,
+                        )
+                    ]
+                except (ValueError, TypeError) as exc:
+                    st.error(str(exc))
+                    return
 
             gross_total = sum(li.amount for li in items)
-            if not tx_id.strip() or not title.strip():
-                st.error("Cần nhập đầy đủ mã giao dịch và mô tả khoản chi.")
-            elif discount_amount > gross_total:
+            if discount_amount > gross_total:
                 st.error("Số tiền giảm giá không được vượt quá tổng tiền món.")
-            else:
-                clean_proof = proof_ref.strip()
+                return
+
+            clean_proof = proof_ref.strip()
+            try:
                 new_tx = Transaction(
-                    tx_id=tx_id.strip(),
+                    tx_id=clean_tx_id,
                     tx_type=TxType.EXPENSE,
-                    title=title.strip(),
+                    title=clean_title,
                     gross_amount=gross_total,
                     proof_ref=clean_proof,
                     status=TxStatus.VALID if clean_proof else TxStatus.NEEDS_CLARIFICATION,
@@ -613,20 +663,23 @@ def _render_tab1_ledger(
                     line_items=items,
                     notes=notes.strip(),
                 )
+            except (ValueError, TypeError) as exc:
+                st.error(str(exc))
+                return
 
-                def _append_expense(target_ledger: TripLedger) -> None:
-                    target_ledger.transactions.append(new_tx)
+            def _append_expense(target_ledger: TripLedger) -> None:
+                target_ledger.transactions.append(new_tx)
 
-                ok, msg = _apply_ledger_edit(
-                    ledger,
-                    actor=actor,
-                    reason=f"Thêm khoản chi {new_tx.tx_id}",
-                    edit_fn=_append_expense,
-                )
-                if ok:
-                    st.session_state["staged_line_items"] = []
-                _set_flash("success" if ok else "error", msg)
-                st.rerun()
+            ok, msg = _apply_ledger_edit(
+                ledger,
+                actor=actor,
+                reason=f"Thêm khoản chi {new_tx.tx_id}",
+                edit_fn=_append_expense,
+            )
+            if ok:
+                st.session_state["staged_line_items"] = []
+            _set_flash("success" if ok else "error", msg)
+            st.rerun()
     else:
         expense_ids = [
             tx.tx_id for tx in ledger.transactions if tx.tx_type == TxType.EXPENSE
@@ -663,14 +716,21 @@ def _render_tab1_ledger(
         notes = st.text_input("Ghi chú (tùy chọn)", key="ref_notes")
 
         if st.button("Lưu giao dịch REFUND", type="primary", key="btn_save_refund"):
-            if not tx_id.strip() or not title.strip():
+            clean_tx_id = tx_id.strip()
+            clean_title = title.strip()
+            if not clean_tx_id or not clean_title:
                 st.error("Cần nhập đầy đủ mã giao dịch và mô tả khoản hoàn tiền.")
-            else:
-                clean_proof = proof_ref.strip()
+                return
+            if _tx_id_exists(ledger, clean_tx_id):
+                st.error(f"Mã giao dịch '{clean_tx_id}' đã tồn tại trong sổ.")
+                return
+
+            clean_proof = proof_ref.strip()
+            try:
                 new_tx = Transaction(
-                    tx_id=tx_id.strip(),
+                    tx_id=clean_tx_id,
                     tx_type=TxType.REFUND,
-                    title=title.strip(),
+                    title=clean_title,
                     gross_amount=gross_amount,
                     proof_ref=clean_proof,
                     status=TxStatus.VALID if clean_proof else TxStatus.NEEDS_CLARIFICATION,
@@ -680,18 +740,21 @@ def _render_tab1_ledger(
                     line_items=[],
                     notes=notes.strip(),
                 )
+            except (ValueError, TypeError) as exc:
+                st.error(str(exc))
+                return
 
-                def _append_refund(target_ledger: TripLedger) -> None:
-                    target_ledger.transactions.append(new_tx)
+            def _append_refund(target_ledger: TripLedger) -> None:
+                target_ledger.transactions.append(new_tx)
 
-                ok, msg = _apply_ledger_edit(
-                    ledger,
-                    actor=actor,
-                    reason=f"Thêm khoản hoàn tiền {new_tx.tx_id}",
-                    edit_fn=_append_refund,
-                )
-                _set_flash("success" if ok else "error", msg)
-                st.rerun()
+            ok, msg = _apply_ledger_edit(
+                ledger,
+                actor=actor,
+                reason=f"Thêm khoản hoàn tiền {new_tx.tx_id}",
+                edit_fn=_append_refund,
+            )
+            _set_flash("success" if ok else "error", msg)
+            st.rerun()
 
 
 def _render_tab2_allocations(ledger: TripLedger, actor: str) -> None:
@@ -958,7 +1021,11 @@ def _render_tab3_agreement_gate(
 
     st.markdown("---")
     st.subheader("3.3. Nhật ký kiểm toán (Audit Log)")
-    audit_entries = controller.get_audit_log()
+    try:
+        audit_entries = controller.get_audit_log()
+    except NotImplementedError as exc:
+        st.info(f"Đang chờ module Audit Log (`src/workflow_controller.py`): `{exc}`")
+        return
     if not audit_entries:
         st.caption("Chưa có sự kiện nào trong Audit Log.")
     else:
