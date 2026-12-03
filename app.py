@@ -1014,6 +1014,7 @@ def _render_tab3_agreement_gate(
                 except (NotImplementedError, WorkflowError) as exc:
                     st.error(str(exc))
     else:
+        st.subheader("3.2. Trạng thái phê duyệt đã khóa")
         st.success(
             f"Sổ đã được khóa đồng thuận 100% ở phiên bản `v{ledger.approval_state.version}` "
             f"(trạng thái `{state.value}`)."
