@@ -19,7 +19,7 @@
       "discount_rule": "PROPORTIONAL",
       "proof_ref": "receipt_hotel_01.jpg",
       "status": "VALID",
-      "notes": "An thanh toán trước 1,200,000đ cho toàn bộ phòng.",
+      "notes": "An thanh toán trước 1,200,000đ cho toàn bộ phòng. Mã chứng từ trong dữ liệu mẫu chỉ dùng để minh họa.",
       "line_items": [
         {
           "item_id": "LI01",
@@ -57,7 +57,7 @@
       "discount_rule": "PROPORTIONAL",
       "proof_ref": "dinner_bill_03.jpg",
       "status": "VALID",
-      "notes": "Chi trả hộ 360,000đ sau giảm giá cho 2 thực khách (mặc định An & Bình).",
+      "notes": "Kịch bản demo giả định hai thực khách là An và Bình. Giá món minh họa gồm 180,000đ, 120,000đ và 100,000đ. Chi trả hộ 360,000đ sau khi giảm 40,000đ.",
       "line_items": [
         {
           "item_id": "LI02",
