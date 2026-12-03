@@ -66,6 +66,13 @@ class WorkflowController:
             )
         return participant_id
 
+    def _has_valid_proof(self, proof_ref: Any) -> bool:
+        """Reject empty strings, None, or JSON null coerced to literal 'None'."""
+        if proof_ref is None or not isinstance(proof_ref, str):
+            return False
+        cleaned = proof_ref.strip()
+        return bool(cleaned) and cleaned.lower() != "none"
+
     def _append_audit(
         self, actor: str, action: str, reason: str = "", details: str = ""
     ) -> None:
@@ -94,7 +101,8 @@ class WorkflowController:
                 f"Can only submit for review from DRAFT state (current: {state.value})."
             )
 
-        if not self._active_ids():
+        active_ids = self._active_ids()
+        if not active_ids:
             raise WorkflowError("Cannot submit for review without active participants.")
 
         if not self.ledger.transactions:
@@ -103,7 +111,7 @@ class WorkflowController:
         unclarified = [
             tx.tx_id
             for tx in self.ledger.transactions
-            if tx.status == TxStatus.NEEDS_CLARIFICATION or not tx.proof_ref.strip()
+            if tx.status == TxStatus.NEEDS_CLARIFICATION or not self._has_valid_proof(tx.proof_ref)
         ]
         if unclarified:
             raise WorkflowError(
@@ -117,6 +125,21 @@ class WorkflowController:
             )
 
         if net_balances is not None:
+            if not isinstance(net_balances, dict):
+                raise WorkflowError("net_balances must be a dict mapping participant_id to int.")
+            expected_keys = set(active_ids)
+            provided_keys = set(net_balances.keys())
+            if provided_keys != expected_keys:
+                missing = sorted(expected_keys - provided_keys)
+                extra = sorted(provided_keys - expected_keys)
+                raise WorkflowError(
+                    f"net_balances keys must match active participants (missing={missing}, extra={extra})."
+                )
+            for pid, amount in net_balances.items():
+                if not isinstance(amount, int) or isinstance(amount, bool):
+                    raise WorkflowError(
+                        f"net_balances['{pid}'] must be an integer VND amount, got {type(amount).__name__}."
+                    )
             total = sum(net_balances.values())
             if total != 0:
                 raise WorkflowError(
@@ -133,7 +156,7 @@ class WorkflowController:
         return self.ledger.approval_state
 
     def record_approval(self, participant_id: str, comment: str = "") -> bool:
-        """Record an APPROVED decision from an active participant during PENDING_REVIEW."""
+        """Record an APPROVED decision idempotently during PENDING_REVIEW."""
         state = self.ledger.approval_state.workflow_state
         if state != WorkflowState.PENDING_REVIEW:
             raise WorkflowError(
@@ -141,6 +164,9 @@ class WorkflowController:
             )
 
         pid = self._require_active_participant(participant_id)
+        if self.ledger.approval_state.approvals.get(pid) == ApprovalDecision.APPROVED:
+            return self.can_lock()
+
         self.ledger.approval_state.approvals[pid] = ApprovalDecision.APPROVED
         self._append_audit(
             actor=pid,
@@ -165,9 +191,18 @@ class WorkflowController:
         if not clean_reason:
             raise WorkflowError("A non-empty reason is required when raising a dispute.")
 
+        detail = "general_ledger"
+        if tx_id is not None:
+            clean_tx_id = tx_id.strip()
+            known_tx_ids = {tx.tx_id for tx in self.ledger.transactions}
+            if not clean_tx_id or clean_tx_id not in known_tx_ids:
+                raise WorkflowError(
+                    f"Transaction '{tx_id}' does not exist in this ledger."
+                )
+            detail = f"tx_id={clean_tx_id}"
+
         self.ledger.approval_state.approvals[pid] = ApprovalDecision.DISPUTED
         self.ledger.approval_state.workflow_state = WorkflowState.DISPUTED
-        detail = f"tx_id={tx_id}" if tx_id else "general_ledger"
         self._append_audit(
             actor=pid,
             action="RAISE_DISPUTE",
@@ -182,7 +217,7 @@ class WorkflowController:
         reason: str,
         edit_fn: Callable[[TripLedger], None] | None = None,
     ) -> ApprovalState:
-        """Reopen ledger to DRAFT, apply edit_fn, bump version, and reset all approvals."""
+        """Bump version, reset approvals, move to DRAFT, and log BEFORE applying edit_fn."""
         clean_actor = self._require_non_empty_actor(actor)
         state = self.ledger.approval_state.workflow_state
         if state not in (WorkflowState.PENDING_REVIEW, WorkflowState.DISPUTED):
@@ -194,9 +229,8 @@ class WorkflowController:
         if not clean_reason:
             raise WorkflowError("A non-empty reason is required to reopen and edit the ledger.")
 
-        if edit_fn is not None:
-            edit_fn(self.ledger)
-
+        # Invalidate prior approvals and leave PENDING_REVIEW before running edit_fn
+        # so an exception inside edit_fn can never leave partial edits under stale APPROVED votes.
         self.ledger.approval_state.version += 1
         self._sync_active_approvals(reset_existing=True)
         self.ledger.approval_state.workflow_state = WorkflowState.DRAFT
@@ -206,6 +240,10 @@ class WorkflowController:
             reason=clean_reason,
             details=f"Bumped version to v{self.ledger.approval_state.version} and reset all approvals to PENDING.",
         )
+
+        if edit_fn is not None:
+            edit_fn(self.ledger)
+
         return self.ledger.approval_state
 
     def can_lock(self) -> bool:
@@ -230,6 +268,9 @@ class WorkflowController:
             )
 
         active_ids = self._active_ids()
+        if not active_ids:
+            raise WorkflowError("Cannot lock ledger without active participants.")
+
         approvals = self.ledger.approval_state.approvals
         unapproved = [
             pid for pid in active_ids if approvals.get(pid) != ApprovalDecision.APPROVED
@@ -258,6 +299,9 @@ class WorkflowController:
             raise WorkflowError(
                 f"Transfers can only be marked paid in LOCKED state (current: {state.value})."
             )
+
+        if not self.ledger.transfers:
+            raise WorkflowError("No transfers available to mark paid.")
 
         if transfer_index < 0 or transfer_index >= len(self.ledger.transfers):
             raise WorkflowError(

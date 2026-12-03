@@ -252,3 +252,107 @@ def test_ledger_round_trip_preserves_approval_and_audit_log() -> None:
     assert rebuilt.approval_state.approvals["An"] == ApprovalDecision.APPROVED
     assert len(rebuilt.approval_state.audit_log) == 2
     assert rebuilt.approval_state.audit_log[1].reason == "OK"
+
+
+
+def test_lock_blocked_when_no_active_participants() -> None:
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+    ctrl.submit_for_review(actor="An")
+    for p in ledger.participants:
+        p.active = False
+
+    assert ctrl.can_lock() is False
+    with pytest.raises(WorkflowError, match="without active participants"):
+        ctrl.lock_ledger(actor="An")
+
+
+def test_submit_rejects_empty_missing_extra_or_bool_net_balances() -> None:
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+
+    with pytest.raises(WorkflowError, match="match active participants"):
+        ctrl.submit_for_review(actor="An", net_balances={})
+
+    with pytest.raises(WorkflowError, match="missing="):
+        ctrl.submit_for_review(actor="An", net_balances={"An": 100, "Binh": -100})
+
+    with pytest.raises(WorkflowError, match="extra="):
+        ctrl.submit_for_review(
+            actor="An",
+            net_balances={"An": 100, "Binh": -100, "Chi": 0, "Dung": 0},
+        )
+
+    with pytest.raises(WorkflowError, match="integer VND amount"):
+        ctrl.submit_for_review(
+            actor="An",
+            net_balances={"An": True, "Binh": -1, "Chi": 0},  # type: ignore[dict-item]
+        )
+
+
+def test_submit_blocks_literal_none_proof_ref() -> None:
+    ledger = _sample_ledger()
+    ledger.transactions[0].proof_ref = "None"
+    ctrl = WorkflowController(ledger)
+
+    with pytest.raises(WorkflowError, match="TX01"):
+        ctrl.submit_for_review(actor="An")
+
+
+def test_reopen_and_edit_exception_still_resets_approvals_and_moves_to_draft() -> None:
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+    ctrl.submit_for_review(actor="An")
+    ctrl.record_approval("An")
+    ctrl.record_approval("Chi")
+
+    def failing_edit(target: TripLedger) -> None:
+        target.transactions[0].notes = "Sửa dở dang trước khi lỗi"
+        raise RuntimeError("Simulated UI callback crash")
+
+    with pytest.raises(RuntimeError, match="Simulated UI callback crash"):
+        ctrl.reopen_and_edit(actor="An", reason="Cập nhật chứng từ", edit_fn=failing_edit)
+
+    assert ledger.approval_state.version == 2
+    assert ledger.approval_state.workflow_state == WorkflowState.DRAFT
+    assert ledger.approval_state.approvals == {
+        "An": ApprovalDecision.PENDING,
+        "Binh": ApprovalDecision.PENDING,
+        "Chi": ApprovalDecision.PENDING,
+    }
+    assert any(entry.action == "REOPEN_AND_EDIT" for entry in ctrl.get_audit_log())
+
+
+def test_mark_transfer_paid_on_empty_transfers_has_clean_error() -> None:
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+    ctrl.submit_for_review(actor="An")
+    for pid in ["An", "Binh", "Chi"]:
+        ctrl.record_approval(pid)
+    ctrl.lock_ledger(actor="An", transfers=[])
+
+    with pytest.raises(WorkflowError, match="No transfers available"):
+        ctrl.mark_transfer_paid(actor="An", transfer_index=0)
+
+
+def test_record_approval_is_idempotent() -> None:
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+    ctrl.submit_for_review(actor="An")
+
+    assert ctrl.record_approval("An", "Lần 1") is False
+    assert ctrl.record_approval("An", "Lần 2 bấm nhầm") is False
+
+    approve_logs = [
+        e for e in ctrl.get_audit_log() if e.action == "APPROVE" and e.actor == "An"
+    ]
+    assert len(approve_logs) == 1
+
+
+def test_raise_dispute_rejects_unknown_tx_id() -> None:
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+    ctrl.submit_for_review(actor="An")
+
+    with pytest.raises(WorkflowError, match="TX999"):
+        ctrl.raise_dispute(participant_id="Binh", reason="Sai số tiền", tx_id="TX999")
