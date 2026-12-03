@@ -43,19 +43,178 @@
 
 ## 3. Decomposition
 
-<!-- TODO(M04 - Khang): Vẽ cây phân rã (D1..D5), bảng Xử lý & Đầu ra, quan hệ và điều kiện chuyển bước -->
+Nhóm chia bài toán quyết toán chi phí chuyến đi thành năm phần. Mỗi phần có đầu ra để bước sau sử dụng và để người giữ sổ kiểm tra lại khi thành viên có thắc mắc.
+
+```mermaid
+flowchart TD
+    ROOT["Quyết toán chi phí chuyến đi chung"]
+    ROOT --> D1["D1. Thu thập và chuẩn hóa"]
+    ROOT --> D2["D2. Phân loại và gán quy tắc chia"]
+    ROOT --> D3["D3. Tính phần chia và số dư"]
+    ROOT --> D4["D4. Rà soát và đồng thuận"]
+    ROOT --> D5["D5. Khóa sổ và thanh toán"]
+    D1 --> D1A["Gom hóa đơn, ảnh chuyển khoản"]
+    D1 --> D1B["Nhập trường chuẩn và kiểm tra chứng từ"]
+    D2 --> D2A["Ghi khoản chi và liên kết khoản hoàn"]
+    D2 --> D2B["Gán dòng món, trọng số và giảm giá"]
+    D3 --> D3A["Tính chi phí ròng và phần chia"]
+    D3 --> D3B["Đối soát tổng số dư bằng 0"]
+    D4 --> D4A["Gửi bảng chia để duyệt"]
+    D4 --> D4B["Xử lý khiếu nại và ghi nhật ký"]
+    D5 --> D5A["Khóa phiên bản đã duyệt"]
+    D5 --> D5B["Lập và xác nhận lệnh chuyển khoản"]
+```
+
+| Phần | Công việc | Đầu ra |
+| --- | --- | --- |
+| D1. Thu thập và chuẩn hóa | Người giữ sổ đọc tin nhắn, hóa đơn, ảnh chuyển khoản. Nhập trường bắt buộc và mã đối chiếu `proof_ref`. Validator chỉ rõ trường cần bổ sung. | Sổ giao dịch đã kiểm tra và danh sách mục cần làm rõ. |
+| D2. Phân loại và gán quy tắc | Gắn loại `EXPENSE` hoặc `REFUND`. Khoản hoàn trỏ về giao dịch gốc và lưu người nhận thực tế. Gán trọng số cho từng dòng chi phí và quy tắc giảm giá cho khoản chi. | Giao dịch có thông tin phân bổ đầy đủ. |
+| D3. Tính phần chia và số dư | Tính phần từng người theo dòng chi phí, phân bổ giảm giá và làm tròn đến đồng. Tổng hợp tiền đã trả, tiền nhận hoàn và phần phải chịu rồi kiểm tra tổng số dư bằng 0. | Bảng giải trình theo giao dịch và số dư ròng của từng người. |
+| D4. Rà soát và đồng thuận | Các thành viên xem bảng chia của cùng một phiên bản. Khi sửa số liệu do khiếu nại, người giữ sổ ghi lý do, tăng phiên bản và đưa phiếu duyệt về `Pending`. | Phiên bản có đủ `Approved` của mọi thành viên cần duyệt. |
+| D5. Khóa sổ và thanh toán | Khóa phiên bản đã duyệt trước khi ghép người còn nợ với người cần nhận tiền. Theo dõi xác nhận chuyển khoản đến khi hoàn tất. | Danh sách chuyển khoản và trạng thái quyết toán. |
+
+Các bước đi theo thứ tự D1 → D2 → D3 → D4 → D5. Giao dịch ở `NEEDS_CLARIFICATION` giữ sổ tại D1. Khi có khiếu nại, giao dịch đã chỉnh sửa được kiểm tra lại từ D1 rồi tính lại bảng chia. D5 chỉ mở khi mọi thành viên liên quan đã duyệt cùng phiên bản.
+
+### Ví dụ chuẩn hóa tin nhắn
+
+Hai trường hợp dưới đây minh họa bước D1 trên cùng một nội dung giả lập. Người giữ sổ tra bảng thành viên để dùng các ID `An`, `Binh`, `Chi` và nhập số tiền theo đơn vị đồng.
+
+| Tin nhắn và chứng từ | Sau khi nhập vào sổ | Kết quả |
+| --- | --- | --- |
+| An nhắn “Mình đã trả 1.200.000đ tiền phòng. Mình ở hai đêm, Bình và Chi mỗi người một đêm”, kèm ảnh hóa đơn. | `payer_id = An`, `gross_amount = 1200000`, trọng số `An: 2, Binh: 1, Chi: 1`, `proof_ref = receipt_hotel_01.jpg`. | `VALID` khi các trường và ảnh đã được đối chiếu. D2 dùng dòng tiền phòng với kiểu `WEIGHTED`. |
+| An gửi cùng nội dung và quên đính kèm ảnh hóa đơn. | Giữ nguyên người trả, số tiền và trọng số. Trường `proof_ref` còn thiếu. | `NEEDS_CLARIFICATION`. Người giữ sổ hỏi “An gửi lại ảnh hóa đơn phòng 1.200.000đ giúp mình nhé?”. Giao dịch chờ xác nhận rồi mới đi tiếp. |
 
 ---
 
 ## 4. Pattern Recognition
 
-<!-- TODO(M04 - Khang): Trình bày các mẫu lặp lại (P1..P6), quy tắc dùng chung và ngoại lệ cần giữ -->
+| Mẫu nhận diện | Quy tắc dùng lại | Áp dụng cho Topic 9 |
+| --- | --- | --- |
+| P1. Chuẩn hóa chứng từ | Từ tin nhắn và ảnh, nhập các trường chuẩn rồi kiểm tra. Dữ liệu mờ, thiếu ảnh hoặc thiếu người hưởng được đưa vào danh sách cần làm rõ. | Tiền phòng thiếu `proof_ref` phải chờ An bổ sung. |
+| P2. Phân biệt chi, hoàn tiền và giảm giá | Khoản chi ghi tiền vào người trả. Khoản hoàn giảm chi phí ròng của giao dịch gốc và ghi riêng số tiền vào người nhận hoàn. Giảm giá là thuộc tính của khoản chi. | An vẫn có `Paid` là 1.200.000đ, Bình có `RefundReceived` là 200.000đ. Chi phí phòng ròng còn 1.000.000đ. |
+| P3. Dùng trọng số cho nhiều cách chia | Với tổng trọng số dương, phần của một người bằng số tiền nhân trọng số người đó rồi chia tổng trọng số. Dòng chia đều dùng trọng số bằng nhau. Dòng món riêng chỉ có một người với trọng số dương. | Phòng dùng `2:1:1`, lần lượt ra 500.000đ, 250.000đ và 250.000đ sau hoàn. Trong ví dụ bữa tối, Chi trả tiền còn trọng số món thuộc về An và Bình. |
+| P4. Phân bổ giảm giá và làm tròn | Phân bổ giảm giá theo tỷ lệ phần tiền trước giảm hoặc chia đều theo quy tắc nhóm chọn. Dùng phần dư lớn nhất để phân hết số đồng còn thiếu sau khi làm tròn. | Theo tỷ lệ, An được giảm 23.000đ và Bình 17.000đ. Tổng phần chia bữa tối sau giảm là 360.000đ. |
+| P5. Duyệt lại khi dữ liệu thay đổi | Dùng cùng vòng lặp xem bảng chia, phản hồi, sửa, lưu nhật ký và duyệt lại. Điều kiện khóa sổ là tất cả phiếu `Approved` cùng thuộc phiên bản hiện hành. | Nếu một người báo món chung bị gán nhầm, người giữ sổ sửa lại và cả nhóm duyệt lại bảng mới. |
+| P6. Ghép cặp theo số dư ròng | Cộng tất cả giao dịch để ra một số dư cho mỗi người. Ghép người có số dư âm với người có số dư dương và bỏ qua số dư bằng 0. Với `N` số dư khác 0, cách ghép này cho tối đa `N - 1` lệnh khi `N > 0`. | Trong ví dụ mặc định, Bình chuyển An 493.000đ và Chi 110.000đ. Tổng số dư trước chuyển khoản bằng 0. |
+
+> Đề cho biết Chi trả hộ hai thực khách và bữa tối có giảm giá 40.000đ (*Topic.pdf*, trang 3). Nhóm dùng An và Bình làm hai thực khách trong ví dụ, với món riêng 180.000đ và 120.000đ, món chung 100.000đ. Tên tệp trong `proof_ref` là mã minh họa dùng trong dữ liệu mẫu.
 
 ---
 
 ## 5. Abstraction
 
-<!-- TODO(M05 - Nga): Trình bày thông tin loại bỏ vs giữ lại, Schema 5 thực thể, JSON minh họa và công thức NetBalance -->
+### 5.1. Lọc Bỏ Chi Tiết Thừa vs. Giữ Lại Thông Tin Cốt Lõi
+
+Để chuyển đổi các tin nhắn và ảnh chứng từ rời rạc trong group chat thành một bài toán tính toán rõ ràng, nhóm thực hiện bước trừu tượng hóa bằng cách tách bạch thông tin nhiễu khỏi các yếu tố trực tiếp quyết định phần chia và quy trình đồng thuận:
+
+| Nhóm thông tin | Chi tiết cụ thể | Lý do xử lý |
+| :--- | :--- | :--- |
+| **Loại bỏ (Filtered Out)** | Nội dung tán gẫu, cảm xúc, sticker, giờ gửi tin nhắn chi tiết; tên ngân hàng hoặc số tài khoản đầy đủ trên ảnh chụp chuyển khoản; màu sắc, định dạng hóa đơn giấy; tên quán ăn không ảnh hưởng phép chia. | Không làm thay đổi dòng tiền, tỷ lệ phân bổ hay kết quả quyết toán cuối cùng; giữ lại chỉ làm rối mô hình dữ liệu. |
+| **Giữ lại (Essential Model)** | Danh tính thành viên (`participant_id`, `name`, `active`); dòng tiền (`tx_type`, `payer_id`, `refund_recipient_id`, `parent_tx_id`, `gross_amount`, `discount_amount`); chi tiết món/trọng số (`line_items`, `split_type`, `weights_map`); quy tắc giảm giá (`discount_rule`); mã chứng từ đối chiếu (`proof_ref`, `status`); trạng thái đồng thuận & kiểm toán (`ApprovalState`, `AuditEntry`). | Là tập dữ liệu tối thiểu nhưng đủ để tính chính xác đến từng đồng (`0đ` sai số), truy vết minh bạch về từng món/chứng từ và kiểm soát Cổng đồng thuận. |
+
+### 5.2. Mô Hình Dữ Liệu 5 Thực Thể Cốt Lõi (Frozen Data Contract — `src/models.py`)
+
+Hệ thống chuẩn hóa toàn bộ dữ liệu vào container gốc **`TripLedger`** (`trip_name`, `currency`, `participants`, `transactions`, `transfers`, `approval_state`) gồm 5 thực thể cốt lõi đã đóng băng làm hợp đồng chung cho toàn nhóm:
+
+| STT | Thực thể (`Class`) | Các trường dữ liệu cốt lõi | Vai trò & Ràng buộc dữ liệu |
+| :-: | :--- | :--- | :--- |
+| **1** | **`Participant`** | `participant_id`, `name`, `active` | Đại diện thành viên chuyến đi. `active` bắt buộc kiểu `bool` nghiêm ngặt (chặn chuỗi `"false"` bị ép thành `True`). Không cho phép trùng `participant_id` sau khi chuẩn hóa khoảng trắng trong `TripLedger`. |
+| **2** | **`Transaction`** | `tx_id`, `tx_type` (`EXPENSE` / `REFUND`), `title`, `gross_amount`, `proof_ref`, `status` (`VALID` / `NEEDS_CLARIFICATION`), `payer_id`, `refund_recipient_id`, `parent_tx_id`, `discount_amount`, `discount_rule` (`PROPORTIONAL` / `EQUAL`), `line_items`, `notes` | Tách độc lập `payer_id` và `refund_recipient_id` để xử lý tiền hoàn chéo người và người trả hộ không trực tiếp ăn. Toàn bộ số tiền lưu kiểu số nguyên **VND** (`int >= 0`). `title` bắt buộc khác rỗng; `discount_amount <= gross_amount` và `REFUND` không có giảm giá. Nếu thiếu `proof_ref`, `payer_id` (với `EXPENSE`) hoặc thiếu `refund_recipient_id`/`parent_tx_id` (với `REFUND`), trạng thái tự động hạ về `NEEDS_CLARIFICATION` (bảo vệ mục tiêu **O1**). |
+| **3** | **`LineItem`** | `item_id`, `item_name`, `amount`, `split_type` (`WEIGHTED` / `SHARED` / `INDIVIDUAL`), `weights_map` (`dict[participant_id, int]`) | Biểu diễn từng khoản/món có thể chia riêng. Chặn `amount < 0`, `weights_map` rỗng, trọng số âm và `total_weight <= 0`. **Phát hiện trùng ID sau khi bỏ khoảng trắng** (ví dụ `"An": 2` và `" An ": 1`) và báo lỗi yêu cầu xác nhận trọng số thay vì âm thầm ghi đè. Kiểm tra khớp `split_type`: `INDIVIDUAL` đúng 1 người có trọng số dương; `SHARED` các trọng số dương phải bằng nhau. |
+| **4** | **`Allocation`** & **`Transfer`** | `Allocation(tx_id, participant_id, gross_share, discount_share, net_share)`; `Transfer(from_participant, to_participant, amount, paid)` | `Allocation` là căn cứ giải trình minh bạch cho từng thành viên trên từng hóa đơn. `Transfer` biểu diễn lệnh chuyển khoản tối ưu (`amount > 0`, `from_participant != to_participant`). Theo quy tắc **Agreement Gate**, lệnh `Transfer` chỉ được hiển thị và xuất báo cáo khi `workflow_state` đạt `LOCKED` hoặc `SETTLED`; trước đó hệ thống chỉ hiển thị bảng phần chia để nhóm rà soát và duyệt. |
+| **5** | **`ApprovalState`** & **`AuditEntry`** | `ApprovalState(version, workflow_state, approvals, audit_log)`; `AuditEntry(timestamp, version, actor, action, reason, details)` | Quản lý trạng thái Cổng đồng thuận (`DRAFT → PENDING_REVIEW → DISPUTED → LOCKED → SETTLED`), phiếu duyệt của từng thành viên (`PENDING` / `APPROVED` / `DISPUTED`) và `version > 0`. `AuditEntry` được khai báo `@dataclass(frozen=True)` để đảm bảo tính bất biến của nhật ký kiểm toán. |
+
+> **Phân định ranh giới kiểm tra giữa `src/models.py` và `src/validator.py`:** `src/models.py` chịu trách nhiệm các ràng buộc cấu trúc đơn thực thể (kiểu dữ liệu, tiền nguyên VND không âm, phát hiện trùng ID sau khi bỏ khoảng trắng, bất biến `AuditEntry`, cờ `NEEDS_CLARIFICATION` khi thiếu trường bắt buộc). Các quy tắc nghiệp vụ liên thực thể (kiểm tra `payer_id`, `refund_recipient_id`, khóa của `weights_map` tồn tại trong `participants`; `parent_tx_id` trỏ đúng giao dịch `EXPENSE` hợp lệ; `sum(line_items.amount) == gross_amount`; tổng refund không vượt quá chi phí ròng) được tách riêng sang `src/validator.py` (M04 — Khang).
+
+### 5.3. Ví Dụ Trừu Tượng Hóa (JSON Chuẩn Hóa Cho Chủ Đề 9)
+
+> **Lưu ý về dữ liệu minh họa:** Đề bài gốc (`Topic.pdf`) cho biết An trả `1,200,000đ` tiền phòng (ở `2` đêm), Bình nhận hoàn `200,000đ` (ở `1` đêm), Chi ở `1` đêm và Chi trả hộ bữa tối cho `2` thực khách gồm món riêng, món chung cùng giảm giá `40,000đ`, nhưng **không nêu giá cụ thể từng món hay danh tính 2 thực khách**. Do đó, trong cấu trúc JSON dưới đây, nhóm sử dụng bộ số liệu **giả định chuẩn hóa để minh họa Dry-run** (2 thực khách là **An** và **Bình**; món riêng An `180,000đ`, món riêng Bình `120,000đ`, món chung `100,000đ`). Mô hình vẫn xử lý nguyên vẹn trường hợp Chi là 1 trong 2 thực khách hoặc đổi quy tắc giảm giá sang `EQUAL` chỉ bằng việc cập nhật `weights_map` / `discount_rule`.
+
+```json
+{
+  "trip_name": "Shared Trip - Topic 9",
+  "currency": "VND",
+  "participants": [
+    {"participant_id": "An", "name": "An", "active": true},
+    {"participant_id": "Binh", "name": "Bình", "active": true},
+    {"participant_id": "Chi", "name": "Chi", "active": true}
+  ],
+  "transactions": [
+    {
+      "tx_id": "TX01",
+      "tx_type": "EXPENSE",
+      "title": "Accommodation (4 nights total)",
+      "gross_amount": 1200000,
+      "proof_ref": "receipt_hotel_01.jpg",
+      "status": "VALID",
+      "payer_id": "An",
+      "discount_amount": 0,
+      "discount_rule": "PROPORTIONAL",
+      "line_items": [
+        {
+          "item_id": "LI01",
+          "item_name": "Room charge by nights",
+          "amount": 1200000,
+          "split_type": "WEIGHTED",
+          "weights_map": {"An": 2, "Binh": 1, "Chi": 1}
+        }
+      ]
+    },
+    {
+      "tx_id": "TX02",
+      "tx_type": "REFUND",
+      "title": "Accommodation refund sent to Binh",
+      "gross_amount": 200000,
+      "proof_ref": "bank_refund_02.png",
+      "status": "VALID",
+      "refund_recipient_id": "Binh",
+      "parent_tx_id": "TX01"
+    },
+    {
+      "tx_id": "TX03",
+      "tx_type": "EXPENSE",
+      "title": "Dinner paid by Chi on behalf of 2 diners (demo breakdown)",
+      "gross_amount": 400000,
+      "proof_ref": "dinner_bill_03.jpg",
+      "status": "VALID",
+      "payer_id": "Chi",
+      "discount_amount": 40000,
+      "discount_rule": "PROPORTIONAL",
+      "line_items": [
+        {"item_id": "LI02", "item_name": "An individual dish", "amount": 180000, "split_type": "INDIVIDUAL", "weights_map": {"An": 1}},
+        {"item_id": "LI03", "item_name": "Binh individual dish", "amount": 120000, "split_type": "INDIVIDUAL", "weights_map": {"Binh": 1}},
+        {"item_id": "LI04", "item_name": "Shared dishes", "amount": 100000, "split_type": "SHARED", "weights_map": {"An": 1, "Binh": 1}}
+      ]
+    }
+  ],
+  "transfers": [],
+  "approval_state": {
+    "version": 1,
+    "workflow_state": "DRAFT",
+    "approvals": {"An": "PENDING", "Binh": "PENDING", "Chi": "PENDING"},
+    "audit_log": []
+  }
+}
+```
+
+### 5.4. Công Thức Toán Học & Bất Biến Bảo Toàn Tiền Tệ
+
+Với mỗi thành viên $p$ trong tập thành viên hoạt động $P$:
+
+$$\text{NetBalance}[p] = \text{TotalPaid}[p] - \text{TotalRefundReceived}[p] - \text{TotalFairShare}[p]$$
+
+Trong đó:
+* $\text{TotalPaid}[p]$: tổng số tiền thực chi (`gross_amount - discount_amount`) của các giao dịch `EXPENSE` hợp lệ mà $p$ là `payer_id` (tách biệt với việc $p$ có sử dụng dịch vụ hay không).
+* $\text{TotalRefundReceived}[p]$: tổng số tiền các giao dịch `REFUND` hợp lệ mà $p$ là `refund_recipient_id`.
+* $\text{TotalFairShare}[p] = \sum_{tx} \text{net\_share}(tx, p)$: tổng phần chi phí ròng thực tế mà $p$ phải chịu sau khi trừ phần hoàn trên giao dịch gốc và phân bổ giảm giá bằng thuật toán làm tròn **Largest Remainder**.
+
+**Ý nghĩa dấu & Bất biến kiểm chứng (Invariant):**
+* $\text{NetBalance}[p] > 0$: thành viên $p$ **được nhận lại** tiền (Chủ nợ — Creditor).
+* $\text{NetBalance}[p] < 0$: thành viên $p$ **phải trả thêm** tiền (Con nợ — Debtor).
+* $\text{NetBalance}[p] = 0$: thành viên $p$ đã cân bằng, không cần chuyển hay nhận tiền.
+* **Bất biến bảo toàn tiền tệ:** Với mọi sổ cái hợp lệ được phân bổ bằng số nguyên VND và Largest Remainder, tổng số dư ròng toàn nhóm luôn thỏa mãn:
+
+$$\sum_{p \in P} \text{NetBalance}[p] = 0$$
 
 ---
 
