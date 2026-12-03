@@ -32,12 +32,14 @@ streamlit run app.py
 
 | Mã TV | Họ và tên (MSSV) | Nhánh GitHub cá nhân | File Code phụ trách | Mục viết trong `docs/Report.md` | Reviewer PR |
 | :---: | :--- | :--- | :--- | :--- | :---: |
-| **M01** | **Nguyễn Phi Bảo Bình** (`25127020`) | `feature/m01-workflow-controller` | `src/workflow_controller.py`, `tests/test_workflow_controller.py` | Mục 1 (`Group Member, Contribution`) & Mục 2 (`Problem Definition`) | M05 & M06 |
-| **M06** | **Nguyễn Minh Huy** (`25127062`) | `feature/m06-settlement-engine` | `src/settlement_engine.py` | Pseudocode, công thức toán & chứng minh bất biến (Mục 6) | M01 & M03 |
-| **M05** | **Trương Cẩm Tú Nga** (`25127427`) | `feature/m05-schema-reporting` | `src/models.py` *(đã chốt khung)*, `src/reporting.py`, `docs/Report.md` | Mục 5 (`Abstraction`) & **Chủ trì biên tập + xuất `Report.pdf`** | M06 & M03 |
-| **M02** | **Nguyễn Nhật Thùy Khanh** (`25127373`) | `feature/m02-streamlit-ui` | `app.py`, `docs/images/*` | Flowchart, State Diagram & ảnh chụp demo Web App (Mục 6) | M04 & M06 |
-| **M03** | **Đậu Cao Dũng** (`25127301`) | `feature/m03-tests-qa` | `tests/test_settlement.py` | Dry-run Trace tay An–Bình–Chi, Edge Cases & QA toàn văn | M05 & M06 |
-| **M04** | **Nguyễn Diệp Vĩnh Khang** (`25127366`) | `feature/m04-input-validator` | `data/sample_trip.json`, `src/validator.py` | Mục 3 (`Decomposition`) & Mục 4 (`Pattern Recognition`) | M01 & M02 |
+| **M01** | **Nguyễn Phi Bảo Bình** (`25127020`) | `feature/m01-workflow-controller` | `src/workflow_controller.py`, `tests/test_workflow_controller.py` | Mục 1 (`Group Member, Contribution`) & Mục 2 (`Problem Definition`) | M02 (Khanh) |
+| **M06** | **Nguyễn Minh Huy** (`25127062`) | `feature/m06-settlement-engine` | `src/settlement_engine.py` | Pseudocode, công thức toán & chứng minh bất biến (Mục 6) | M03 (Dũng) |
+| **M05** | **Trương Cẩm Tú Nga** (`25127427`) | `feature/m05-schema-reporting` | `src/models.py` *(đã chốt khung)*, `src/reporting.py`, `docs/Report.md` | Mục 5 (`Abstraction`) & **Chủ trì biên tập + xuất `Report.pdf`** | M04 (Khang) |
+| **M02** | **Nguyễn Nhật Thùy Khanh** (`25127373`) | `feature/m02-streamlit-ui` | `app.py`, `docs/images/*` | Flowchart, State Diagram & ảnh chụp demo Web App (Mục 6) | M05 (Nga) |
+| **M03** | **Đậu Cao Dũng** (`25127301`) | `feature/m03-tests-qa` | `tests/test_settlement.py` | Dry-run Trace tay An–Bình–Chi, Edge Cases & QA toàn văn | M01 (Bình) |
+| **M04** | **Nguyễn Diệp Vĩnh Khang** (`25127366`) | `feature/m04-input-validator` | `data/sample_trip.json`, `src/validator.py` | Mục 3 (`Decomposition`) & Mục 4 (`Pattern Recognition`) | M06 (Huy) |
+
+> **Vòng review PR chéo đã thống nhất:** **Bình → Dũng → Huy → Khang → Nga → Khanh → Bình** *(mũi tên chỉ người review: Bình kiểm Dũng, Dũng kiểm Huy, Huy kiểm Khang, Khang kiểm Nga, Nga kiểm Khanh, Khanh kiểm Bình)*.
 
 ---
 
