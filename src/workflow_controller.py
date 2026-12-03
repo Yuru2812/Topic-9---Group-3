@@ -67,11 +67,11 @@ class WorkflowController:
         return participant_id
 
     def _has_valid_proof(self, proof_ref: Any) -> bool:
-        """Reject empty strings, None, or JSON null coerced to literal 'None'."""
+        """Reject empty strings, None, or literal 'none'/'null' strings."""
         if proof_ref is None or not isinstance(proof_ref, str):
             return False
         cleaned = proof_ref.strip()
-        return bool(cleaned) and cleaned.lower() != "none"
+        return bool(cleaned) and cleaned.lower() not in {"none", "null"}
 
     def _append_audit(
         self, actor: str, action: str, reason: str = "", details: str = ""
@@ -242,7 +242,10 @@ class WorkflowController:
         )
 
         if edit_fn is not None:
-            edit_fn(self.ledger)
+            try:
+                edit_fn(self.ledger)
+            finally:
+                self._sync_active_approvals(reset_existing=True)
 
         return self.ledger.approval_state
 

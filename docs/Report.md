@@ -13,13 +13,15 @@
 
 | STT | MSSV | Họ và tên | Vai trò chính | Nhánh GitHub | Công việc & Sản phẩm phụ trách | Tỷ lệ đóng góp |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: |
-| 1 | `25127020` | **Nguyễn Phi Bảo Bình** | Trưởng nhóm · Kiến trúc Workflow & Cổng đồng thuận | `feature/m01-workflow-controller` | Khởi tạo khung repo & hợp đồng dữ liệu trên `main`; cài đặt `src/workflow_controller.py` & `tests/test_workflow_controller.py`; viết Mục 1 & Mục 2 (`Problem Definition`); review PR & điều phối nhóm. | **16,67%** |
+| 1 | `25127020` | **Nguyễn Phi Bảo Bình** | Trưởng nhóm · Kiến trúc Workflow & Cổng đồng thuận | `feature/m01-workflow-controller` | Khởi tạo khung repo & hợp đồng dữ liệu trên `main`; cài đặt `src/workflow_controller.py` & `tests/test_workflow_controller.py` (23 unit tests); viết Mục 1 & Mục 2 (`Problem Definition`); review PR & điều phối nhóm. | **16,67%** |
 | 2 | `25127062` | **Nguyễn Minh Huy** | Thuật toán cốt lõi & Bất biến toán học | `feature/m06-settlement-engine` | Cài đặt `src/settlement_engine.py`; viết Pseudocode & chứng minh bất biến trong Mục 6. | **16,67%** |
 | 3 | `25127427` | **Trương Cẩm Tú Nga** | Abstraction (Data Schema) & Chủ trì Báo cáo | `feature/m05-schema` | Thiết kế Schema 5 thực thể (`src/models.py`), `src/reporting.py`; viết Mục 5 (`Abstraction`); chủ trì biên tập & xuất `Report.pdf`. | **16,67%** |
 | 4 | `25127373` | **Nguyễn Nhật Thùy Khanh** | Flowchart trực quan & Giao diện Web Streamlit | `feature/m02-streamlit-ui` | Vẽ Flowchart & State Diagram; xây dựng giao diện 4 tab `app.py`; deploy Streamlit Cloud & chụp ảnh demo. | **16,67%** |
 | 5 | `25127301` | **Đậu Cao Dũng** | Dry-run Trace, Edge Cases & QA | `feature/m03-tests-qa` | Thực hiện Dry-run Trace tay An–Bình–Chi; hoàn thiện `tests/test_settlement.py`; QA toàn văn `Report.pdf`. | **16,67%** |
 | 6 | `25127366` | **Nguyễn Diệp Vĩnh Khang** | Decomposition, Pattern Recognition & Validator | `feature/m04-input-validator` | Tạo `data/sample_trip.json`, cài đặt `src/validator.py`; viết Mục 3 (`Decomposition`) & Mục 4 (`Pattern Recognition`). | **16,65%** |
 | **Tổng** | | | **06 thành viên** | | **Đủ 06 mục `Report.pdf` + Web App Streamlit + Bộ test `pytest`** | **100,00%** |
+
+> **Vòng review PR chéo đã thống nhất:** Bình kiểm Dũng (`PR #5`) · Dũng kiểm Huy (`PR #6`) · Huy kiểm Khang (`PR #2`) · Khang kiểm Nga (`PR #3`) · Nga kiểm Khanh (`PR #4`) · Khanh kiểm Bình (`PR #1`).
 
 ---
 

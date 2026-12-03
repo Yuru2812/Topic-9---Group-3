@@ -356,3 +356,40 @@ def test_raise_dispute_rejects_unknown_tx_id() -> None:
 
     with pytest.raises(WorkflowError, match="TX999"):
         ctrl.raise_dispute(participant_id="Binh", reason="Sai số tiền", tx_id="TX999")
+
+
+
+def test_submit_blocks_literal_null_proof_ref() -> None:
+    ledger = _sample_ledger()
+    ledger.transactions[0].proof_ref = "null"
+    ctrl = WorkflowController(ledger)
+
+    with pytest.raises(WorkflowError, match="TX01"):
+        ctrl.submit_for_review(actor="An")
+
+
+def test_reopen_and_edit_resyncs_approvals_when_participants_change() -> None:
+    from src.models import Participant
+
+    ledger = _sample_ledger()
+    ctrl = WorkflowController(ledger)
+    ctrl.submit_for_review(actor="An")
+    ctrl.record_approval("An")
+
+    def update_members(target: TripLedger) -> None:
+        target.participants[2].active = False  # Deactivate Chi
+        target.participants.append(Participant(participant_id="Dung", name="Dũng", active=True))
+
+    ctrl.reopen_and_edit(
+        actor="An",
+        reason="Đổi Chi thành Dũng trong chuyến đi",
+        edit_fn=update_members,
+    )
+
+    assert ledger.approval_state.version == 2
+    assert ledger.approval_state.workflow_state == WorkflowState.DRAFT
+    assert ledger.approval_state.approvals == {
+        "An": ApprovalDecision.PENDING,
+        "Binh": ApprovalDecision.PENDING,
+        "Dung": ApprovalDecision.PENDING,
+    }
