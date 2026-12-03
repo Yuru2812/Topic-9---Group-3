@@ -189,11 +189,13 @@ def allocate_discount(
     else:
         raise ValueError(f"unsupported discount rule: {discount_rule!r}")
 
-    if any(
-        discount_shares[participant_id] > gross_share
-        for participant_id, gross_share in gross_shares.items()
-    ):
-        raise ValueError("discount allocation cannot exceed a participant's gross share")
+    for participant_id, gross_share in sorted(gross_shares.items()):
+        discount_share = discount_shares[participant_id]
+        if discount_share > gross_share:
+            raise ValueError(
+                "discount allocation cannot exceed a participant's gross share "
+                f"({participant_id}: {discount_share} > {gross_share})"
+            )
     return discount_shares
 
 
@@ -280,9 +282,12 @@ def compute_allocations(ledger: TripLedger) -> list[Allocation]:
             participant_ids,
         )
 
-        discount_shares = allocate_discount(
-            gross_shares, tx.discount_amount, tx.discount_rule
-        )
+        try:
+            discount_shares = allocate_discount(
+                gross_shares, tx.discount_amount, tx.discount_rule
+            )
+        except ValueError as exc:
+            raise ValueError(f"expense {tx.tx_id!r}: {exc}") from exc
         for participant_id in sorted(participant_ids):
             gross_share = gross_shares[participant_id]
             discount_share = discount_shares[participant_id]

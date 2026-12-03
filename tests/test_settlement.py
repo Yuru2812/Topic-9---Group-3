@@ -111,7 +111,10 @@ def test_refund_rounding_is_shared_with_equal_discount_validation_case() -> None
     assert compute_tx_gross_shares(
         dinner, [refund], ledger.active_participant_ids()
     ) == {"An": 1, "Binh": 2, "Chi": 0}
-    with pytest.raises(ValueError, match="cannot exceed a participant"):
+    with pytest.raises(
+        ValueError,
+        match=r"expense 'TX03': discount allocation cannot exceed a participant's gross share \(An: 2 > 1\)",
+    ):
         compute_allocations(ledger)
 
 
@@ -153,6 +156,26 @@ def test_refund_rounding_opposite_case_remains_valid() -> None:
         allocation.participant_id: allocation.net_share
         for allocation in dinner_allocations
     } == {"An": 0, "Binh": 0, "Chi": 0}
+
+
+def test_compute_tx_gross_shares_supports_participant_sets_and_multiple_refunds() -> None:
+    ledger = load_ledger_from_json(SAMPLE_PATH)
+    room, refund_one, _ = ledger.transactions
+    refund_two = replace(refund_one, tx_id="TX04", gross_amount=200_000)
+    participant_set = set(ledger.active_participant_ids())
+
+    assert compute_tx_gross_shares(room, (), participant_set) == {
+        "An": 600_000,
+        "Binh": 300_000,
+        "Chi": 300_000,
+    }
+    assert compute_tx_gross_shares(
+        room, [refund_one, refund_two], participant_set
+    ) == {
+        "An": 400_000,
+        "Binh": 200_000,
+        "Chi": 200_000,
+    }
 
 
 @pytest.mark.parametrize(
