@@ -418,7 +418,61 @@ Refund luôn được trừ khỏi tổng tiền quyết toán và ghi cho đún
 **Greedy Matching dùng không quá `N - 1` lệnh.** Gọi `N` là số người có số dư khác 0. Mỗi lệnh ghép một người nợ với người được nhận số tiền `min(debt, credit)`, vì vậy ít nhất một trong hai số dư về 0 và bị loại khỏi các heap. Ở lệnh cuối, tổng số dư còn lại bằng 0 nên người nợ cuối và người nhận cuối triệt tiêu cùng lúc. Vì vậy, không quá `N - 1` lệnh được tạo; nếu `N = 0`, danh sách chuyển khoản rỗng.
 
 ### 6.3. Dry-run Verification & Edge Cases
-<!-- TODO(M03 - Dũng): Chèn bảng trace tay số liệu An–Bình–Chi, biến thể Equal/Chi có ăn và ma trận Edge Cases + kết quả pytest -->
+Nguồn: Topic.pdf, trang 3; Topic09_KeHoach_Nhom3.md, mục 1.2 và 6.3. Đơn vị: VND nguyên.
+#### 1. Dữ liệu và giả định
+An trả phòng 1.200.000; Bình nhận hoàn 200.000; số người-đêm An/Bình/Chi = 2/1/1. Nhóm đã chọn chia theo trọng số, không phải chia riêng từng đêm. Bữa tối minh họa: An và Bình ăn, Chi trả hộ; món An 180.000, món Bình 120.000, món chung 100.000; giảm giá 40.000. Giá món và danh tính thực khách là giả định của kế hoạch, không có trong đề gốc.
+#### 2. TX01 + TX02: tiền phòng và hoàn tiền
+Chi phí ròng = 1.200.000 − 200.000 = 1.000.000. Tổng trọng số = 4. Phần chịu: An = 1.000.000 × 2/4 = 500.000; Bình và Chi = 250.000/người. Khoản hoàn ghi vào người nhận Bình, không trừ vào tiền An đã chi.
+
+| Thành viên | Paid | Refund | FairShare | NetBalance |
+|---|---|---|---|---|
+| An | 1.200.000 | 0 | 500.000 | +700.000 |
+| Bình | 0 | 200.000 | 250.000 | −450.000 |
+| Chi | 0 | 0 | 250.000 | −250.000 |
+Tổng NetBalance = 0. Nếu chỉ có tiền phòng: Bình trả An 450.000; Chi trả An 250.000.
+#### 3. TX03: bữa tối
+Chi thanh toán 400.000 − 40.000 = 360.000. Món chung chia đều 50.000/người. An có gross share 230.000; Bình 170.000; Chi 0. Giảm theo tỷ lệ: An = 40.000 × 230.000/400.000 = 23.000; Bình = 17.000. Chi không phải thực khách nên phần chịu bằng 0.
+
+| Người | Món riêng | Món chung | Giảm giá | NetShare |
+|---|---|---|---|---|
+| An | 180.000 | 50.000 | 23.000 | 207.000 |
+| Bình | 120.000 | 50.000 | 17.000 | 153.000 |
+| Chi | 0 | 0 | 0 | 0 |
+#### 4. Tổng hợp toàn chuyến
+NetBalance = TotalPaid − RefundReceived − FairShare. Dương: nhận tiền; âm: trả tiền.
+
+| Người | TotalPaid | Refund | FairShare | NetBalance |
+|---|---|---|---|---|
+| An | 1.200.000 | 0 | 707.000 | +493.000 |
+| Bình | 0 | 200.000 | 403.000 | −603.000 |
+| Chi | 360.000 | 0 | 250.000 | +110.000 |
+| Tổng | 1.560.000 | 200.000 | 1.360.000 | 0 |
+Sau khi tất cả Approved cùng version: Bình → An 493.000; Bình → Chi 110.000. Số dư sau lệnh 1: An 0, Bình −110.000, Chi +110.000; sau lệnh 2: tất cả 0. Hai lệnh bằng N−1 với N=3 người khác 0.
+#### 5. Biến thể và làm tròn
+Equal: mỗi thực khách giảm 20.000; An chịu bữa tối 210.000, Bình 150.000; số dư toàn chuyến An +490.000, Bình −600.000, Chi +110.000. Nếu Chi thay An làm thực khách, số dư lần lượt +700.000, −603.000, −97.000 (Proportional).
+Largest Remainder: 100 đồng chia 3 trọng số bằng nhau. Phần nguyên 33,33,33; còn 1 đồng. Với quy ước hòa phần dư ưu tiên ID tăng dần, A nhận 34, B và C nhận 33. Tổng đúng 100.
+#### 6. Kiểm chứng workflow
+Draft v1 → Pending_Review → An Approved → Bình Disputed (lý do) → sửa có audit, Draft v2, tất cả Pending → gửi duyệt lại → mọi thành viên Approved v2 → Locked → xác nhận từng lệnh → Settled. Không được khóa khi còn thiếu duyệt; không nhận duyệt v1; không sửa khi Locked. Đây là trace kỳ vọng, không phải nhật ký thao tác thật của nhóm.
+
+#### Ma trận kiểm thử và trạng thái xác minh
+
+| Nhóm kiểm thử M03 | Số ca | Kết quả kỳ vọng |
+| --- | ---: | --- |
+| Kịch bản chuẩn, Equal, người trả cũng ăn, hoàn tiền chéo, phân bổ | 5 | Số dư và phần chịu chính xác |
+| Largest Remainder | 4 | Phân bổ số nguyên, không lệch do làm tròn |
+| Giảm giá | 2 | Phân bổ theo tỷ lệ hoặc chia đều chính xác |
+| Quyết toán công nợ | 3 | Số dư về 0, không quá N−1 lệnh với N > 0 |
+| Sổ giao dịch hợp lệ | 1 | Không có lỗi xác thực |
+| Sổ giao dịch không hợp lệ | 9 | Phát hiện thiếu chứng từ, cần làm rõ, sai tổng, trọng số âm/rỗng, người trả không tồn tại, hoàn vượt mức, giao dịch gốc không tồn tại, giao dịch trùng |
+| QA04, QA05 và tổng số dư khác 0 | 3 | Hoàn tiền kèm giảm giá, chặn phần chịu âm, từ chối tổng khác 0 |
+
+Kết quả kiểm thử mới nhất: `98 passed in 0.30s`; không có ca thất bại hoặc bị bỏ qua. Kiểm thử trên nhánh M03 sau khi đồng bộ `origin/main` (8d8180b), HEAD trước commit cập nhật: `a15e86d`. Nhật ký: [M03_Test_Results.txt](M03_Test_Results.txt).
+
+Kiểm thử chuyển trạng thái workflow thuộc M01; kết quả trên chỉ phản ánh bộ test có mặt tại phiên bản đã chạy, không thay thế nghiệm thu UI thủ công.
+
+Tài liệu Use Case bổ sung: [đặc tả](M03_Use_Case_Specification.md).
+
+
 
 ### 6.4. Streamlit Web Application Screenshots
 
