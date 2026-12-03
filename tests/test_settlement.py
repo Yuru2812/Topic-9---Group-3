@@ -121,3 +121,29 @@ def test_invalid_ledger(ledger, case):
     issues = run_implemented(validate_ledger, ledger)
     assert issues, f'Validator must flag {case}'
     assert any(issue.severity in ('ERROR','NEEDS_CLARIFICATION') for issue in issues)
+
+# M03: ca kiểm thử bổ sung theo review PR #5
+
+def test_m03_qa04_refund_and_discount_same_bill(ledger):
+    room = ledger.transactions[0]
+    room.discount_amount = 100000
+    assert validate_ledger(ledger) == []
+    rows = [r for r in compute_allocations(ledger) if r.tx_id == room.tx_id]
+    assert {r.participant_id: r.net_share for r in rows} == {
+        'An': 450000, 'Binh': 225000, 'Chi': 225000}
+    balances = compute_net_balances(ledger)
+    assert balances == {'An': 443000, 'Binh': -578000, 'Chi': 135000}
+    assert sum(balances.values()) == 0
+
+
+def test_m03_qa05_equal_discount_exceeds_gross_share(ledger):
+    dinner = ledger.transactions[2]
+    dinner.discount_rule = DiscountRule.EQUAL
+    dinner.discount_amount = 360000
+    issues = validate_ledger(ledger)
+    assert any(i.tx_id == dinner.tx_id and i.severity == 'ERROR' for i in issues)
+
+
+def test_m03_simplify_debts_rejects_nonzero_total():
+    with pytest.raises(ValueError):
+        simplify_debts({'An': 100, 'Binh': -90})
