@@ -23,6 +23,13 @@ def validate_transaction(
     tx: Transaction, participant_ids: set[str]
 ) -> list[ValidationIssue]:
     """Return all row-level issues without changing the transaction."""
+    issues = _validate_transaction_fields(tx, participant_ids)
+    return issues or _validate_equal_discount(tx, refund_amount=0)
+
+
+def _validate_transaction_fields(
+    tx: Transaction, participant_ids: set[str]
+) -> list[ValidationIssue]:
     issues = []
 
     # Transaction.from_dict converts JSON null to the string "None".
@@ -75,7 +82,7 @@ def validate_ledger(ledger: TripLedger) -> list[ValidationIssue]:
 
     transactions_by_id = defaultdict(list)
     for tx in ledger.transactions:
-        issues.extend(validate_transaction(tx, active_ids))
+        issues.extend(_validate_transaction_fields(tx, active_ids))
         if _has_text(tx.tx_id):
             transactions_by_id[tx.tx_id].append(tx)
     for tx_id, transactions in transactions_by_id.items():
@@ -92,14 +99,22 @@ def validate_ledger(ledger: TripLedger) -> list[ValidationIssue]:
         elif _is_integer(tx.gross_amount, minimum=1):
             refunds_by_parent[tx.parent_tx_id].append(tx)
 
+    refund_totals = {}
     for parent_id, refunds in refunds_by_parent.items():
+        refund_total = sum(refund.gross_amount for refund in refunds)
+        refund_totals[parent_id] = refund_total
         parent = transactions_by_id[parent_id][0]
         if not (_is_integer(parent.gross_amount, minimum=1) and _is_integer(parent.discount_amount)):
             continue
         paid = parent.gross_amount - parent.discount_amount
-        if paid >= 0 and sum(refund.gross_amount for refund in refunds) > paid:
+        if paid >= 0 and refund_total > paid:
             for refund in refunds:
                 issues.append(ValidationIssue(refund.tx_id, "ERROR", f"Tổng tiền hoàn của {parent_id} vượt số tiền đã trả."))
+
+    invalid_ids = {issue.tx_id for issue in issues if _has_text(issue.tx_id)}
+    for tx_id, transactions in transactions_by_id.items():
+        if tx_id not in invalid_ids:
+            issues.extend(_validate_equal_discount(transactions[0], refund_totals.get(tx_id, 0)))
 
     return issues
 
@@ -110,6 +125,47 @@ def _has_text(value: object) -> bool:
 
 def _is_integer(value: object, minimum: int = 0) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= minimum
+
+
+def _validate_equal_discount(tx: Transaction, refund_amount: int) -> list[ValidationIssue]:
+    if tx.tx_type != TxType.EXPENSE or tx.discount_rule != DiscountRule.EQUAL:
+        return []
+
+    gross_after_refunds = tx.gross_amount - refund_amount
+    if not 0 < tx.discount_amount <= gross_after_refunds:
+        return []
+
+    # Apportion the post-refund gross across line items, then split each item by weight.
+    items = sorted(tx.line_items, key=lambda item: item.item_id)
+    line_amounts = _apportion(gross_after_refunds, [item.amount for item in items])
+    gross_shares: Counter[str] = Counter()
+    for item, amount in zip(items, line_amounts):
+        participant_ids = sorted(item.weights_map)
+        weights = [item.weights_map[pid] for pid in participant_ids]
+        gross_shares.update(dict(zip(participant_ids, _apportion(amount, weights))))
+
+    diners = sorted(pid for pid, gross in gross_shares.items() if gross > 0)
+    discounts = _apportion(tx.discount_amount, [1] * len(diners))
+    return [
+        ValidationIssue(
+            tx.tx_id,
+            "ERROR",
+            f"{pid}: giảm giá EQUAL ({discount}đ) vượt phần gộp ({gross_shares[pid]}đ).",
+        )
+        for pid, discount in zip(diners, discounts)
+        if discount > gross_shares[pid]
+    ]
+
+
+def _apportion(amount: int, weights: list[int]) -> list[int]:
+    """Split integer VND by largest remainder, breaking ties by input order."""
+    total_weight = sum(weights)
+    shares_and_remainders = [divmod(amount * weight, total_weight) for weight in weights]
+    shares = [share for share, _ in shares_and_remainders]
+    ranking = sorted(range(len(weights)), key=lambda index: -shares_and_remainders[index][1])
+    for index in ranking[:amount - sum(shares)]:
+        shares[index] += 1
+    return shares
 
 
 def _validate_line_items(tx: Transaction, participant_ids: set[str]) -> list[ValidationIssue]:

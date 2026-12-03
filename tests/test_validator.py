@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from src.models import DiscountRule, Transaction, TxStatus, load_ledger_from_json
+from src.models import DiscountRule, SplitType, Transaction, TxStatus, load_ledger_from_json
 from src.validator import validate_ledger, validate_transaction
 
 SAMPLE_PATH = Path(__file__).resolve().parents[1] / "data" / "sample_trip.json"
@@ -91,6 +91,66 @@ def test_chi_can_also_be_a_diner_with_equal_discount(ledger):
         if "An" in item.weights_map:
             item.weights_map["Chi"] = item.weights_map.pop("An")
     assert validate_ledger(ledger) == []
+
+
+@pytest.mark.parametrize(
+    "an_gross, discount, refunds, overallocated",
+    [
+        (10_000, 30_000, (), "An"),
+        (10_000, 20_000, (), None),
+        (10_000, 20_001, (), "An"),
+        (390_000, 20_001, (), None),
+        (10_000, 20_000, (20_000, 20_000), "An"),
+        (1, 3, (399_000,), None),
+    ],
+)
+def test_equal_discount_respects_each_diners_gross_share(
+    ledger, an_gross, discount, refunds, overallocated
+):
+    dinner = ledger.transactions[2]
+    dinner.line_items[0].amount = an_gross
+    dinner.line_items[1].amount = dinner.gross_amount - an_gross
+    dinner.line_items.pop()
+    dinner.discount_rule = DiscountRule.EQUAL
+    dinner.discount_amount = discount
+    for number, amount in enumerate(refunds, start=4):
+        ledger.transactions.append(
+            replace(
+                ledger.transactions[1],
+                tx_id=f"TX{number:02}",
+                parent_tx_id=dinner.tx_id,
+                gross_amount=amount,
+            )
+        )
+
+    issues = validate_ledger(ledger)
+    if overallocated is None:
+        assert issues == []
+    else:
+        assert [(issue.tx_id, issue.severity) for issue in issues] == [(dinner.tx_id, "ERROR")]
+        assert "EQUAL" in issues[0].message
+        assert overallocated in issues[0].message
+
+    if not refunds:
+        assert validate_transaction(dinner, PARTICIPANT_IDS) == issues
+
+
+def test_equal_discount_checks_gross_shares_from_weighted_items(ledger):
+    dinner = ledger.transactions[2]
+    dinner.discount_rule = DiscountRule.EQUAL
+    dinner.discount_amount = 30_000
+    dinner.line_items = [
+        replace(
+            dinner.line_items[0],
+            amount=400_000,
+            split_type=SplitType.WEIGHTED,
+            weights_map={"An": 1, "Binh": 39, "Chi": 0},
+        )
+    ]
+
+    issues = validate_ledger(ledger)
+    assert [(issue.tx_id, issue.severity) for issue in issues] == [(dinner.tx_id, "ERROR")]
+    assert "An: giảm giá EQUAL (15000đ) vượt phần gộp (10000đ)" in issues[0].message
 
 
 @pytest.mark.parametrize("index, weights", [(0, {"An": 1, "Binh": 1}), (2, {"An": 2, "Binh": 1})])
