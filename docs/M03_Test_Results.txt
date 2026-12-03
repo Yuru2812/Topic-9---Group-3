@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.0.2, pluggy-1.6.0 -- /opt/pyvenv/bin/python
+cachedir: .pytest_cache
+metadata: {'Python': '3.13.5', 'Platform': 'Linux-6.18.64-x86_64-with-glibc2.41', 'Packages': {'pytest': '9.0.2', 'pluggy': '1.6.0'}, 'Plugins': {'anyio': '4.13.0', 'ddtrace': '4.4.0', 'Faker': '40.1.2', 'asyncio': '1.3.0', 'cov': '7.0.0', 'json-report': '1.5.0', 'metadata': '3.1.1'}, 'PLATFORM': 'linux/amd64', 'CI': 'true'}
+rootdir: /tmp/topic9repo
+plugins: anyio-4.13.0, ddtrace-4.4.0, Faker-40.1.2, asyncio-1.3.0, cov-7.0.0, json-report-1.5.0, metadata-3.1.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 26 items
+
+tests/test_models_smoke.py::test_load_sample_trip_json PASSED            [  3%]
+tests/test_models_smoke.py::test_trip_ledger_round_trip PASSED           [  7%]
+tests/test_settlement.py::test_topic9_canonical_scenario_proportional SKIPPED [ 11%]
+tests/test_settlement.py::test_topic9_equal_discount_variant SKIPPED     [ 15%]
+tests/test_settlement.py::test_payer_is_also_diner SKIPPED (Chờ triể...) [ 19%]
+tests/test_settlement.py::test_cross_recipient_refund SKIPPED (Chờ t...) [ 23%]
+tests/test_settlement.py::test_allocation_totals SKIPPED (Chờ triển ...) [ 26%]
+tests/test_settlement.py::test_largest_remainder[100-weights0-expected0] SKIPPED [ 30%]
+tests/test_settlement.py::test_largest_remainder[1-weights1-expected1] SKIPPED [ 34%]
+tests/test_settlement.py::test_largest_remainder[0-weights2-expected2] SKIPPED [ 38%]
+tests/test_settlement.py::test_largest_remainder[1000000-weights3-expected3] SKIPPED [ 42%]
+tests/test_settlement.py::test_discount[PROPORTIONAL-expected0] SKIPPED  [ 46%]
+tests/test_settlement.py::test_discount[EQUAL-expected1] SKIPPED (Ch...) [ 50%]
+tests/test_settlement.py::test_debt_settlement[balances0] SKIPPED (C...) [ 53%]
+tests/test_settlement.py::test_debt_settlement[balances1] SKIPPED (C...) [ 57%]
+tests/test_settlement.py::test_debt_settlement[balances2] SKIPPED (C...) [ 61%]
+tests/test_settlement.py::test_valid_sample SKIPPED (Chờ triển khai ...) [ 65%]
+tests/test_settlement.py::test_invalid_ledger[missing_proof] SKIPPED     [ 69%]
+tests/test_settlement.py::test_invalid_ledger[clarification] SKIPPED     [ 73%]
+tests/test_settlement.py::test_invalid_ledger[wrong_total] SKIPPED (...) [ 76%]
+tests/test_settlement.py::test_invalid_ledger[negative_weight] SKIPPED   [ 80%]
+tests/test_settlement.py::test_invalid_ledger[empty_weights] SKIPPED     [ 84%]
+tests/test_settlement.py::test_invalid_ledger[unknown_payer] SKIPPED     [ 88%]
+tests/test_settlement.py::test_invalid_ledger[excess_refund] SKIPPED     [ 92%]
+tests/test_settlement.py::test_invalid_ledger[unknown_parent] SKIPPED    [ 96%]
+tests/test_settlement.py::test_invalid_ledger[duplicate_tx] SKIPPED      [100%]
+
+======================== 2 passed, 24 skipped in 0.11s =========================
