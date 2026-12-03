@@ -135,14 +135,22 @@ def _validate_equal_discount(tx: Transaction, refund_amount: int) -> list[Valida
     if not 0 < tx.discount_amount <= gross_after_refunds:
         return []
 
-    # Apportion the post-refund gross across line items, then split each item by weight.
+    # Match settlement order: split each line first, then rescale participant shares
+    # after refunds.
     items = sorted(tx.line_items, key=lambda item: item.item_id)
-    line_amounts = _apportion(gross_after_refunds, [item.amount for item in items])
     gross_shares: Counter[str] = Counter()
-    for item, amount in zip(items, line_amounts):
+    for item in items:
         participant_ids = sorted(item.weights_map)
         weights = [item.weights_map[pid] for pid in participant_ids]
-        gross_shares.update(dict(zip(participant_ids, _apportion(amount, weights))))
+        shares = _apportion(item.amount, weights)
+        gross_shares.update(dict(zip(participant_ids, shares)))
+
+    participant_ids = sorted(gross_shares)
+    if refund_amount:
+        amounts = _apportion(
+            gross_after_refunds, [gross_shares[pid] for pid in participant_ids]
+        )
+        gross_shares = Counter(dict(zip(participant_ids, amounts)))
 
     diners = sorted(pid for pid, gross in gross_shares.items() if gross > 0)
     discounts = _apportion(tx.discount_amount, [1] * len(diners))

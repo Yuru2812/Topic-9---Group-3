@@ -153,6 +153,32 @@ def test_equal_discount_checks_gross_shares_from_weighted_items(ledger):
     assert "An: giảm giá EQUAL (15000đ) vượt phần gộp (10000đ)" in issues[0].message
 
 
+def test_equal_discount_after_refund_matches_settlement_allocation(ledger):
+    dinner = ledger.transactions[2]
+    dinner.gross_amount = 20
+    dinner.discount_amount = 6
+    dinner.discount_rule = DiscountRule.EQUAL
+    dinner.line_items = [
+        replace(
+            dinner.line_items[0],
+            amount=16,
+            split_type=SplitType.WEIGHTED,
+            weights_map={"An": 5, "Binh": 4, "Chi": 3},
+        ),
+        replace(
+            dinner.line_items[1],
+            amount=4,
+            split_type=SplitType.WEIGHTED,
+            weights_map={"An": 1, "Binh": 3, "Chi": 1},
+        ),
+    ]
+    refund = ledger.transactions[1]
+    refund.parent_tx_id = dinner.tx_id
+    refund.gross_amount = 14
+
+    assert validate_ledger(ledger) == []
+
+
 @pytest.mark.parametrize("index, weights", [(0, {"An": 1, "Binh": 1}), (2, {"An": 2, "Binh": 1})])
 def test_weights_must_match_the_split_type(ledger, index, weights):
     dinner = ledger.transactions[2]
