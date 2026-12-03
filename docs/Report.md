@@ -3,23 +3,34 @@
 > **Môn học:** CSC10014 – Tư duy tính toán (Computational Thinking)  
 > **Nhóm thực hiện:** Nhóm 3 (06 thành viên)  
 > **Repository GitHub:** https://github.com/Yuru2812/Topic-9---Group-3  
-> **Live Web App (Streamlit):** *(Cập nhật link sau khi deploy ở Giai đoạn 3)*
+> **Live Web App (Streamlit):** Chạy trực tiếp qua `streamlit run app.py` (sẵn sàng deploy từ nhánh `main` trên Streamlit Community Cloud)
 
 ---
 
 ## 1. Group Member, Contribution
 
-*(Nội dung chi tiết xem thêm tại [docs/01_Group_Contribution.md](01_Group_Contribution.md))*
+### 1.1. Bảng phân công và tỷ lệ đóng góp (Nhóm 3 — CSC10014)
 
 | STT | MSSV | Họ và tên | Vai trò chính | Nhánh GitHub | Công việc & Sản phẩm phụ trách | Tỷ lệ đóng góp |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: |
-| 1 | `25127020` | **Nguyễn Phi Bảo Bình** | Trưởng nhóm · Kiến trúc Workflow & Cổng đồng thuận | `feature/m01-workflow-controller` | Khởi tạo khung repo & hợp đồng dữ liệu trên `main`; cài đặt `src/workflow_controller.py` & `tests/test_workflow_controller.py` (23 unit tests); viết Mục 1 & Mục 2 (`Problem Definition`); review PR & điều phối nhóm. | **16,67%** |
-| 2 | `25127062` | **Nguyễn Minh Huy** | Thuật toán cốt lõi & Bất biến toán học | `feature/m06-settlement-engine` | Cài đặt `src/settlement_engine.py`; viết Pseudocode & chứng minh bất biến trong Mục 6. | **16,67%** |
-| 3 | `25127427` | **Trương Cẩm Tú Nga** | Abstraction (Data Schema) & Chủ trì Báo cáo | `feature/m05-schema` | Thiết kế Schema 5 thực thể (`src/models.py`), `src/reporting.py`; viết Mục 5 (`Abstraction`); chủ trì biên tập & xuất `Report.pdf`. | **16,67%** |
-| 4 | `25127373` | **Nguyễn Nhật Thùy Khanh** | Flowchart trực quan & Giao diện Web Streamlit | `feature/m02-streamlit-ui` | Vẽ Flowchart & State Diagram; xây dựng giao diện 4 tab `app.py`; deploy Streamlit Cloud & chụp ảnh demo. | **16,67%** |
-| 5 | `25127301` | **Đậu Cao Dũng** | Dry-run Trace, Edge Cases & QA | `feature/m03-tests-qa` | Thực hiện Dry-run Trace tay An–Bình–Chi; hoàn thiện `tests/test_settlement.py`; QA toàn văn `Report.pdf`. | **16,67%** |
-| 6 | `25127366` | **Nguyễn Diệp Vĩnh Khang** | Decomposition, Pattern Recognition & Validator | `feature/m04-input-validator` | Tạo `data/sample_trip.json`, cài đặt `src/validator.py`; viết Mục 3 (`Decomposition`) & Mục 4 (`Pattern Recognition`). | **16,65%** |
-| **Tổng** | | | **06 thành viên** | | **Đủ 06 mục `Report.pdf` + Web App Streamlit + Bộ test `pytest`** | **100,00%** |
+| 1 | `25127020` | **Nguyễn Phi Bảo Bình** | Trưởng nhóm · Kiến trúc Workflow & Cổng đồng thuận | `feature/m01-workflow-controller` | Khởi tạo khung repo & hợp đồng dữ liệu trên `main`; cài đặt `src/workflow_controller.py` (Agreement Gate + Audit Log) và `tests/test_workflow_controller.py` (23 unit tests); viết Mục 1 & Mục 2 (`Problem Definition`); review PR & điều phối nhóm. | **16,67%** |
+| 2 | `25127062` | **Nguyễn Minh Huy** | Thuật toán cốt lõi & Bất biến toán học | `feature/m06-settlement-engine` | Cài đặt `src/settlement_engine.py` (chia trọng số, LineItem, phân bổ giảm giá `Proportional`/`Equal`, làm tròn `Largest Remainder`, xử lý Refund chéo người, Greedy Debt Simplification); viết Pseudocode & chứng minh bất biến $\sum \text{NetBalance} = 0$ trong Mục 6. | **16,67%** |
+| 3 | `25127427` | **Trương Cẩm Tú Nga** | Abstraction (Data Schema) & Chủ trì Báo cáo | `feature/m05-schema` | Thiết kế Schema 5 thực thể (`src/models.py`), cài đặt `src/reporting.py` (bảng giải trình & xuất báo cáo); viết Mục 5 (`Abstraction`); chủ trì tổng hợp `docs/Report.md` và xuất `Report.pdf`. | **16,67%** |
+| 4 | `25127373` | **Nguyễn Nhật Thùy Khanh** | Flowchart trực quan & Giao diện Web Streamlit | `feature/m02-streamlit-ui` | Thiết kế Flowchart chi tiết & State Diagram; hoàn thiện giao diện Web 4 tab `app.py` trên Streamlit; chuẩn bị sơ đồ & ảnh minh họa 4 tab cho Mục 6. | **16,67%** |
+| 5 | `25127301` | **Đậu Cao Dũng** | Dry-run Trace, Edge Cases & QA | `feature/m03-tests-qa` | Thực hiện Dry-run Trace tay kịch bản An–Bình–Chi và biến thể; hoàn thiện `tests/test_settlement.py` (`pytest`), đặc tả Use Case & QA Checklist; kiểm tra chéo số liệu & QA toàn văn `Report.pdf`. | **16,67%** |
+| 6 | `25127366` | **Nguyễn Diệp Vĩnh Khang** | Decomposition, Pattern Recognition & Validator | `feature/m04-input-validator` | Chuẩn hóa dữ liệu mẫu `data/sample_trip.json`; cài đặt `src/validator.py` kiểm tra chứng từ chat & gắn `NEEDS_CLARIFICATION`; viết Mục 3 (`Decomposition`) & Mục 4 (`Pattern Recognition`). | **16,65%** |
+| **Tổng** | | | **06 thành viên** | | **Hoàn thành đầy đủ `Report.pdf` (06 mục) + Web App Streamlit + Bộ test `pytest`** | **100,00%** |
+
+### 1.2. Nhật ký minh chứng GitHub (Team Logbook)
+
+| Thành viên | Nhánh làm việc | Commit tiêu biểu đã ghi nhận | Pull Request & Review chéo |
+| :--- | :--- | :--- | :--- |
+| **Nguyễn Phi Bảo Bình (`25127020`)** | `main`, `feature/m01-workflow-controller` | `d6acbb8`, `b7e8153`, `c7ca247`, `7fedf51`, `c1d3921`, `81da570`, `73ec5cf` | PR #1 merged (`8d8180b`, Reviewer: M02 Khanh) |
+| **Nguyễn Minh Huy (`25127062`)** | `feature/m06-settlement-engine` | `b720296`, `b4ec903`, `263a6c9`, `ddd495b`, `cd3a341`, `c658a5f`, `896ffea` | PR #6 merged (`f1535e9`, Reviewer: M03 Dũng) |
+| **Trương Cẩm Tú Nga (`25127427`)** | `feature/m05-schema` | `d2fa392`, `b416859`, `8e4b828` | PR #3 merged (`e583728`, Reviewer: M04 Khang) |
+| **Nguyễn Nhật Thùy Khanh (`25127373`)** | `feature/m02-streamlit-ui` | `8aa4a0a`, `976385e`, `3e71823`, `c920e25`, `ea66f8c`, `cb19487`, `db1df6c` | PR #4 merged (`228fe4e`, Reviewer: M05 Nga) |
+| **Đậu Cao Dũng (`25127301`)** | `feature/m03-tests-qa` | `ebd850d`, `d614800`, `01780f2`, `20a239c` | PR #5 merged (`fcf801d`, Reviewer: M01 Bình) |
+| **Nguyễn Diệp Vĩnh Khang (`25127366`)** | `feature/m04-input-validator` | `40086dd`, `3f2cba1`, `07b62b0`, `7e064c9`, `c63b29e` | PR #2 merged (`bf58dd8`, Reviewer: M06 Huy) |
 
 > **Vòng review PR chéo đã thống nhất:** Bình kiểm Dũng (`PR #5`) · Dũng kiểm Huy (`PR #6`) · Huy kiểm Khang (`PR #2`) · Khang kiểm Nga (`PR #3`) · Nga kiểm Khanh (`PR #4`) · Khanh kiểm Bình (`PR #1`).
 
@@ -27,17 +38,73 @@
 
 ## 2. Problem Definition
 
-*(Nội dung đầy đủ đã hoàn thiện tại [docs/02_Problem_Definition.md](02_Problem_Definition.md) — M05 Nga copy trực tiếp vào bản xuất `Report.pdf`)*
+### 2.1. Bối cảnh bài toán & Khoảng cách trạng thái (Current State vs Desired State)
 
-### 2.1. Bối cảnh & Khoảng cách trạng thái
-* **Current State:** Hóa đơn và ảnh chuyển khoản gửi rải rác trong group chat; người giữ sổ tính thủ công dễ nhầm lẫn giữa người trả hộ (`An`, `Chi`), người nhận hoàn tiền (`Bình`), trọng số đêm ở (`2:1:1`), món riêng/chung và giảm giá (`40,000đ`); thiếu bước xác nhận đồng thuận trước khi chốt nợ.
-* **Desired State:** Chuẩn hóa dữ liệu chat thành sổ cái có mã chứng từ (`proof_ref`), tính toán chính xác đến `0đ` sai số, buộc cả nhóm rà soát & đồng thuận qua Agreement Gate rồi mới khóa sổ và xuất tối đa `N - 1` lệnh chuyển khoản tối ưu.
+Trong một chuyến đi chung, các thành viên thường gửi ảnh hóa đơn và ảnh chụp màn hình chuyển khoản rải rác trong nhóm chat. Sau chuyến đi, người giữ sổ phải tự tổng hợp chứng từ, dò xem ai tham gia khoản nào và tính số tiền mỗi người phải trả hoặc được nhận lại. Trong kịch bản Chủ đề 9, bài toán xuất hiện đồng thời nhiều tình huống thực tế dễ gây nhầm lẫn:
+* **Tiền phòng:** An đã trả `1,200,000đ`, nhưng khoản hoàn `200,000đ` lại chuyển vào tài khoản của **Bình**; đồng thời An ở `2` đêm, còn Bình và Chi mỗi người ở `1` đêm.
+* **Bữa tối:** Chi trả hộ hóa đơn bữa tối cho `2` thực khách, trong đó có **món riêng**, **món chung**, và khoản **giảm giá `40,000đ`**.
 
-### 2.2. Tóm tắt 4 yếu tố bắt buộc (W01–W02)
-1. **Identify Stakeholders:** Người giữ sổ (Record-keeper), Thành viên chuyến đi (`An`, `Bình`, `Chi`), Người chi hộ (Payers), Người nhận hoàn (Refund Recipients), Giảng viên & Trợ giảng (Evaluators).
-2. **Clarify Objectives:** `O1` Chuẩn hóa 100% chứng từ chat (chặn `NEEDS_CLARIFICATION`); `O2` Chia chính xác trọng số/line-item/giảm giá (`0đ` sai số); `O3` Hạch toán đúng Refund lệch người chi; `O4` 100% đồng thuận + `Audit Log` trước khi khóa sổ; `O5` Tối ưu `≤ N - 1` lệnh CK và giữ bất biến $\sum \text{NetBalance} = 0$; `O6` Kiểm thử tự động `pytest` 100% pass trên ca chuẩn và ca biên.
-3. **Define Inputs & Expected Outputs:** Input gồm thành viên, chứng từ chat (`proof_ref`), giao dịch `EXPENSE`/`REFUND`, `LineItems`/`weights_map`, quy tắc giảm giá (`PROPORTIONAL`/`EQUAL`), và phản hồi duyệt; Output gồm trạng thái kiểm tra chứng từ, bảng giải trình từng người, bảng `NetBalance`, `Audit Log` và danh sách lệnh chuyển khoản tối ưu.
-4. **State Constraints:** Số nguyên VND; $\sum \text{NetBalance} = 0$; không thể `submit_for_review` khi còn `NEEDS_CLARIFICATION` hoặc thiếu `proof_ref`; không thể `lock_ledger` khi chưa đủ `100% APPROVED`; sửa số liệu sau khi gửi duyệt buộc tăng `version`, ghi `Audit Log` và reset mọi phiếu duyệt về `PENDING`; đã `LOCKED`/`SETTLED` thì bất biến.
+| Trạng thái hiện tại (Current State) | Trạng thái kỳ vọng (Desired State) |
+| :--- | :--- |
+| • Chứng từ và tin nhắn giải thích nằm rời rạc trên group chat, dễ sót hoặc thiếu người hưởng.<br/>• Tính nhẩm thủ công dễ nhầm lẫn giữa **người chi hộ**, **người nhận tiền hoàn** và **người sử dụng dịch vụ**.<br/>• Không có bước rà soát có cấu trúc trước khi chốt sổ, dẫn đến tranh cãi hoặc phải tính lại nhiều lần. | • Mọi chứng từ được chuẩn hóa vào một sổ cái thống nhất, gắn `proof_ref` và chặn các mục thiếu thông tin (`NEEDS_CLARIFICATION`).<br/>• Chi phí chia đúng theo trọng số/món ăn, hạch toán chuẩn khoản hoàn chéo người và phân bổ giảm giá minh bạch (`0đ` sai số).<br/>• Có **Cổng đồng thuận (Agreement Gate)** để cả nhóm duyệt trước khi khóa sổ và xuất tối đa `N - 1` lệnh chuyển khoản tối ưu. |
+
+### 2.2. Bốn yếu tố cốt lõi của Problem Definition (W01–W02)
+
+#### 1. Identify Stakeholders (Các bên liên quan)
+* **Người giữ sổ (Record-keeper):** Người thu thập hóa đơn/ảnh chuyển khoản từ group chat, nhập liệu chuẩn hóa, xử lý thắc mắc và phát hành bảng quyết toán cuối cùng.
+* **Thành viên chuyến đi (Trip Participants — An, Bình, Chi):** Người trực tiếp rà soát phần chia của bản thân, gửi khiếu nại nếu phát hiện sai sót và bấm xác nhận đồng thuận trước khi chốt sổ.
+* **Người chi hộ (Payers):** Thành viên ứng tiền thanh toán cho nhà cung cấp (ví dụ: An trả tiền phòng `1,200,000đ`; Chi trả hộ bữa tối).
+* **Người nhận tiền hoàn (Refund Recipients):** Thành viên thực tế nhận tiền hoàn lại từ nhà cung cấp, có thể khác với người đã chi ban đầu (ví dụ: Bình nhận `200,000đ` tiền hoàn phòng).
+* **Giảng viên & Trợ giảng (Evaluators):** Bên đánh giá mức độ chặt chẽ của phân tích Tư duy tính toán, tính đầy đủ của workflow và độ chính xác của ứng dụng demo.
+
+#### 2. Clarify Objectives (Mục tiêu cụ thể, đo lường & kiểm chứng được)
+
+| Mã | Mục tiêu | Tiêu chí đo lường cụ thể (Measurable Criteria) | Cách thức kiểm chứng |
+| :-: | :--- | :--- | :--- |
+| **O1** | **Chuẩn hóa chứng từ đầu vào** | 100% giao dịch trước khi đưa vào quyết toán phải có mã chứng từ (`proof_ref`), người chi/người nhận hoàn hợp lệ và trạng thái `VALID`. | Kiểm tra bằng `validator.py` với ca thiếu chứng từ (`NEEDS_CLARIFICATION`). |
+| **O2** | **Phân bổ chi phí chính xác (`0đ` sai số)** | Hỗ trợ chia theo trọng số (`2:1:1`), theo từng dòng món (`INDIVIDUAL` / `SHARED`), và phân bổ giảm giá (`PROPORTIONAL` mặc định / `EQUAL`) kèm làm tròn `Largest Remainder` không lệch tổng hóa đơn. | Đối chiếu kết quả `settlement_engine.py` với Dry-run tính tay An–Bình–Chi. |
+| **O3** | **Hạch toán đúng Refund lệch người chi** | Tách độc lập `TotalPaid` và `TotalRefundReceived` theo từng người; khoản hoàn làm giảm chi phí ròng của giao dịch gốc nhưng cộng vào nợ phải trả lại của đúng người nhận hoàn. | Kiểm thử trực tiếp với cặp `TX01` (`1,200,000đ`) và `TX02` (hoàn `200,000đ` cho Bình). |
+| **O4** | **Đảm bảo đồng thuận nhóm & truy vết** | Chỉ cho phép khóa sổ (`LOCKED`) khi 100% thành viên hoạt động bấm `APPROVED` trên cùng một phiên bản dữ liệu; mọi sửa đổi sau khi gửi duyệt phải tăng `version`, lưu `Audit Log` và đặt lại phiếu duyệt về `PENDING`. | Kiểm thử tự động chuyển trạng thái qua bộ unit tests của `WorkflowController`. |
+| **O5** | **Tối ưu hóa giao dịch thanh toán** | Tổng hợp số dư ròng thỏa mãn bất biến $\sum_p \text{NetBalance}[p] = 0$ và tạo danh sách lệnh chuyển khoản gồm tối đa `N - 1` giao dịch. | Kiểm tra bất biến tổng `0` và đếm số lệnh đầu ra của `simplify_debts()`. |
+| **O6** | **Kiểm thử tự động & Kiểm chứng biên** | Đạt `100%` pass trên toàn bộ bộ kiểm thử `pytest` cho ca chuẩn Chủ đề 9, biến thể `EQUAL`, làm tròn tiền lẻ, refund chéo người và trạng thái tranh chấp. | Chạy `pytest -v` và đối soát với kết quả Dry-run tính tay. |
+
+#### 3. Define Inputs and Expected Outputs (Đầu vào & Đầu ra kỳ vọng)
+
+| Đầu vào (Inputs) | Đầu ra kỳ vọng (Expected Outputs) |
+| :--- | :--- |
+| • **Danh sách thành viên:** `participant_id`, `name`, trạng thái hoạt động (`active`).<br/>• **Chứng từ từ group chat:** Ảnh hóa đơn, ảnh chụp chuyển khoản (`proof_ref`), ghi chú văn bản.<br/>• **Thông tin giao dịch:** Loại (`EXPENSE` / `REFUND`), người trả (`payer_id`), người nhận hoàn (`refund_recipient_id`), giao dịch gốc (`parent_tx_id`), tổng tiền trước giảm (`gross_amount`), mức giảm giá (`discount_amount`), quy tắc giảm giá (`PROPORTIONAL` / `EQUAL`).<br/>• **Chi tiết phân bổ (`LineItems`):** Tên món, số tiền từng món, kiểu chia (`WEIGHTED` / `SHARED` / `INDIVIDUAL`) và trọng số (`weights_map`).<br/>• **Phản hồi rà soát:** Quyết định `APPROVED` hoặc `DISPUTED` kèm lý do của từng thành viên. | • **Sổ chứng từ đã thẩm định:** Phân biệt rõ các khoản `VALID` và các khoản `NEEDS_CLARIFICATION` cần hỏi lại.<br/>• **Bảng giải trình cá nhân (Transparency Breakdown):** Số tiền trước giảm (`gross_share`), phần giảm được hưởng (`discount_share`), và phần phải chịu ròng (`net_share`) của từng người trên từng giao dịch.<br/>• **Bảng tổng hợp số dư ròng:** `TotalPaid`, `TotalRefundReceived`, `TotalFairShare`, và `NetBalance` của mỗi thành viên.<br/>• **Nhật ký kiểm toán & Trạng thái đồng thuận:** Phiên bản (`version`), trạng thái (`DRAFT` / `PENDING_REVIEW` / `DISPUTED` / `LOCKED` / `SETTLED`), và danh sách `AuditEntry`.<br/>• **Kế hoạch chuyển khoản tối ưu:** Danh sách lệnh `From -> To : Amount` (`≤ N - 1` lệnh) kèm trạng thái đã thanh toán. |
+
+#### 4. State Constraints (Các ràng buộc & Giới hạn)
+* **Ràng buộc toán học & tiền tệ:** Mọi khoản tiền tính bằng số nguyên **VND** (`int`); tổng các phần chia của từng hóa đơn phải khớp tuyệt đối số tiền thực trả sau giảm giá; tổng toàn bộ `NetBalance` luôn phải bằng `0`.
+* **Ràng buộc cổng đồng thuận (Agreement Gate):**
+  * Cấm chuyển từ `DRAFT` sang `PENDING_REVIEW` nếu còn bất kỳ giao dịch nào có `status == NEEDS_CLARIFICATION`, thiếu `proof_ref`, có lỗi kiểm tra đầu vào, hoặc vi phạm bất biến tổng bằng `0`.
+  * Cấm chuyển sang `LOCKED` nếu chưa đủ `100%` thành viên `APPROVED`.
+  * Khi một bản ghi bị khiếu nại (`DISPUTED`) hoặc cần chỉnh sửa lại từ `PENDING_REVIEW`, hệ thống bắt buộc tăng `version`, ghi `AuditEntry` và **reset toàn bộ phiếu duyệt của mọi thành viên về `PENDING`**.
+  * Khi đã đạt `LOCKED` hoặc `SETTLED`, dữ liệu giao dịch trở nên bất biến (immutable), không cho phép sửa đổi hoặc mở lại.
+* **Ràng buộc phạm vi & công nghệ:** Ứng dụng chạy bằng Python + Streamlit + dữ liệu JSON có cấu trúc; không tự động OCR ảnh hóa đơn hay kết nối API ngân hàng thật (chứng từ ảnh được tham chiếu qua `proof_ref` để thành viên tự đối chiếu).
+
+### 2.3. Problem Analysis Framework & Pólya's Framework
+
+* **What do we know?** Nhóm có 3 thành viên (`An`, `Bình`, `Chi`); An trả phòng `1,200,000đ` nhưng Bình nhận hoàn `200,000đ`; số đêm ở theo tỷ lệ `2:1:1`; Chi trả hộ bữa tối cho 2 thực khách gồm món riêng, món chung và giảm giá `40,000đ`.
+* **What do we want?** Một workflow rõ ràng giúp người giữ sổ chuẩn hóa dữ liệu chat, tính phần chia công bằng, để cả nhóm đồng ý phần chia rồi mới chốt ai trả ai bao nhiêu.
+* **What are the rules or constraints?** Tiền hoàn ghi nhận cho đúng người nhận (`Bình`) đồng thời giảm chi phí chung của phòng; món riêng tính cho đúng người ăn; không chốt nợ khi còn thành viên chưa đồng ý.
+* **What's missing (Các điểm chưa tường minh trong đề & cách giải quyết)?** Đề bài chưa nêu đích danh 2 thực khách bữa tối là ai (Chi có ăn hay chỉ trả hộ 2 người khác) và chưa chốt quy tắc chia khoản giảm giá `40,000đ`. Hệ thống giải quyết bằng cách **tham số hóa** hoàn toàn: tách `payer_id` khỏi `LineItem.weights_map` (mặc định Dry-run: Chi trả hộ cho An và Bình, nếu Chi là một trong hai thực khách chỉ cần thay đổi `weights_map`) và mặc định chia giảm giá theo tỷ lệ `PROPORTIONAL` (cho phép chuyển sang `EQUAL` khi nhóm thống nhất).
+* **Pólya's Criterion ("Làm sao biết bài toán đã được giải xong?"):** Khi 100% chứng từ đạt `VALID`, $\sum \text{NetBalance}[p] = 0$, 100% thành viên đã bấm `APPROVED` trên phiên bản dữ liệu mới nhất, và bảng chuyển khoản tối ưu (`≤ N - 1` lệnh) đã được khóa sổ.
+
+### 2.4. Yêu cầu chức năng & Phi chức năng (Functional & Non-Functional Requirements)
+
+* **Functional Requirements (FR):**
+  * `FR1`: Lưu và kiểm tra tính đầy đủ chứng từ đầu vào (`proof_ref`, `payer_id`, `refund_recipient_id`, tổng `line_items`).
+  * `FR2`: Hỗ trợ đồng thời giao dịch `EXPENSE` và `REFUND` liên kết qua `parent_tx_id`.
+  * `FR3`: Hỗ trợ 3 kiểu chia ở cấp `LineItem`: `WEIGHTED`, `SHARED`, `INDIVIDUAL`.
+  * `FR4`: Hỗ trợ phân bổ giảm giá cấp hóa đơn theo `PROPORTIONAL` và `EQUAL`, bảo toàn tổng bằng `Largest Remainder`.
+  * `FR5`: Vận hành máy trạng thái Cổng đồng thuận (`DRAFT → PENDING_REVIEW ↔ DISPUTED → LOCKED → SETTLED`) kèm `Audit Log`.
+  * `FR6`: Tính `NetBalance` và tối ưu danh sách lệnh chuyển khoản (`Greedy Matching`).
+* **Non-Functional Requirements (NFR):**
+  * `NFR1` (**Độ chính xác**): Tính toán số nguyên VND, sai số làm tròn `0đ`.
+  * `NFR2` (**Tính minh bạch & truy vết**): Mọi thay đổi và khiếu nại đều lưu vết kèm `version`, `actor`, `reason`, `timestamp`.
+  * `NFR3` (**Khả năng cộng tác từ xa**): Giao diện Web Streamlit triển khai online giúp cả nhóm kiểm tra và xác nhận đồng thuận mọi lúc.
+  * `NFR4` (**Khả năng kiểm thử**): Tách rời hoàn toàn logic tính toán/workflow (`src/`) khỏi giao diện (`app.py`) để kiểm thử tự động bằng `pytest`.
 
 ---
 
@@ -466,11 +533,11 @@ Draft v1 → Pending_Review → An Approved → Bình Disputed (lý do) → sử
 | Sổ giao dịch không hợp lệ | 9 | Phát hiện thiếu chứng từ, cần làm rõ, sai tổng, trọng số âm/rỗng, người trả không tồn tại, hoàn vượt mức, giao dịch gốc không tồn tại, giao dịch trùng |
 | QA04, QA05 và tổng số dư khác 0 | 3 | Hoàn tiền kèm giảm giá, chặn phần chịu âm, từ chối tổng khác 0 |
 
-Kết quả kiểm thử mới nhất: `98 passed in 0.30s`; không có ca thất bại hoặc bị bỏ qua. Kiểm thử trên nhánh M03 sau khi đồng bộ `origin/main` (8d8180b), HEAD trước commit cập nhật: `a15e86d`. Nhật ký: [M03_Test_Results.txt](M03_Test_Results.txt).
+Kết quả kiểm thử trên nhánh M03 trước khi gộp toàn bộ PR là `98 passed in 0.30s` ([M03_Test_Results.txt](M03_Test_Results.txt)). Sau khi merge đủ 6/6 PR lên `main` (`fcf801d`), kết quả chạy `pytest` cho toàn bộ dự án đạt **`118 passed in 0.21s`** (0 lỗi, 0 bỏ qua).
 
-Kiểm thử chuyển trạng thái workflow thuộc M01; kết quả trên chỉ phản ánh bộ test có mặt tại phiên bản đã chạy, không thay thế nghiệm thu UI thủ công.
+Kiểm thử chuyển trạng thái workflow thuộc M01; kết quả trên phản ánh bộ test tự động cho toàn bộ các module lõi (`models`, `validator`, `settlement_engine`, `workflow_controller`, `reporting`), kết hợp với ảnh kiểm thử thủ công UI ở Mục 6.4.
 
-Tài liệu Use Case bổ sung: [đặc tả](M03_Use_Case_Specification.md).
+Tài liệu Use Case bổ sung: [M03_Use_Case_Specification.md](M03_Use_Case_Specification.md) & [M03_Use_Case_Diagram.svg](M03_Use_Case_Diagram.svg).
 
 
 
@@ -498,4 +565,4 @@ pytest -v
 streamlit run app.py
 ```
 
-* **Triển khai Streamlit Community Cloud:** Kết nối repository `Yuru2812/Topic-9---Group-3`, nhánh `main`, tệp khởi chạy `app.py` (cập nhật URL công khai lên phần đầu `docs/Report.md` sau khi merge toàn bộ các nhánh vào `main`).
+* **Triển khai Streamlit Community Cloud:** Kết nối repository `Yuru2812/Topic-9---Group-3`, nhánh `main`, tệp khởi chạy `app.py`.

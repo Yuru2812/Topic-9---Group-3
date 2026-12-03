@@ -16,11 +16,11 @@
 
 | Thành viên | Nhánh làm việc | Commit tiêu biểu đã ghi nhận | Pull Request & Review chéo |
 | :--- | :--- | :--- | :--- |
-| **Nguyễn Phi Bảo Bình (`25127020`)** | `main`, `feature/m01-workflow-controller` | `d6acbb8` (khung dự án & Data Contract); `b7e8153` (`WorkflowController`); `c7ca247` & `81da570` (23 unit tests Agreement Gate & hoàn thiện guards); `7fedf51` (Mục 1–2 báo cáo) | PR #1 `feature/m01-workflow-controller -> main` *(Reviewer: M02 Khanh)* |
-| **Nguyễn Minh Huy (`25127062`)** | `feature/m06-settlement-engine` | *(Cập nhật hash commit sau khi merge PR)* | PR #6 `feature/m06-settlement-engine -> main` *(Reviewer: M03 Dũng)* |
-| **Trương Cẩm Tú Nga (`25127427`)** | `feature/m05-schema` | *(Cập nhật hash commit sau khi merge PR)* | PR #3 `feature/m05-schema -> main` *(Reviewer: M04 Khang)* |
-| **Nguyễn Nhật Thùy Khanh (`25127373`)** | `feature/m02-streamlit-ui` | *(Cập nhật hash commit sau khi merge PR)* | PR #4 `feature/m02-streamlit-ui -> main` *(Reviewer: M05 Nga)* |
-| **Đậu Cao Dũng (`25127301`)** | `feature/m03-tests-qa` | *(Cập nhật hash commit sau khi merge PR)* | PR #5 `feature/m03-tests-qa -> main` *(Reviewer: M01 Bình)* |
-| **Nguyễn Diệp Vĩnh Khang (`25127366`)** | `feature/m04-input-validator` | *(Cập nhật hash commit sau khi merge PR)* | PR #2 `feature/m04-input-validator -> main` *(Reviewer: M06 Huy)* |
+| **Nguyễn Phi Bảo Bình (`25127020`)** | `main`, `feature/m01-workflow-controller` | `d6acbb8`, `b7e8153`, `c7ca247`, `7fedf51`, `c1d3921`, `81da570`, `73ec5cf` | PR #1 merged (`8d8180b`, Reviewer: M02 Khanh) |
+| **Nguyễn Minh Huy (`25127062`)** | `feature/m06-settlement-engine` | `b720296`, `b4ec903`, `263a6c9`, `ddd495b`, `cd3a341`, `c658a5f`, `896ffea` | PR #6 merged (`f1535e9`, Reviewer: M03 Dũng) |
+| **Trương Cẩm Tú Nga (`25127427`)** | `feature/m05-schema` | `d2fa392`, `b416859`, `8e4b828` | PR #3 merged (`e583728`, Reviewer: M04 Khang) |
+| **Nguyễn Nhật Thùy Khanh (`25127373`)** | `feature/m02-streamlit-ui` | `8aa4a0a`, `976385e`, `3e71823`, `c920e25`, `ea66f8c`, `cb19487`, `db1df6c` | PR #4 merged (`228fe4e`, Reviewer: M05 Nga) |
+| **Đậu Cao Dũng (`25127301`)** | `feature/m03-tests-qa` | `ebd850d`, `d614800`, `01780f2`, `20a239c` | PR #5 merged (`fcf801d`, Reviewer: M01 Bình) |
+| **Nguyễn Diệp Vĩnh Khang (`25127366`)** | `feature/m04-input-validator` | `40086dd`, `3f2cba1`, `07b62b0`, `7e064c9`, `c63b29e` | PR #2 merged (`bf58dd8`, Reviewer: M06 Huy) |
 
 > **Vòng review PR chéo đã thống nhất:** Bình kiểm Dũng · Dũng kiểm Huy · Huy kiểm Khang · Khang kiểm Nga · Nga kiểm Khanh · Khanh kiểm Bình.
