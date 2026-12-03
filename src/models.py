@@ -14,8 +14,9 @@ Owner: M05 - Truong Cam Tu Nga (MSSV: 25127427), aligned with Group 3 repo contr
 Design boundary:
 - src/models.py enforces single-entity structural invariants (strict types,
   non-negative integer VND amounts, non-empty required strings, strict booleans,
-  frozen AuditEntry, unique IDs in TripLedger, and O1 safeguard setting
-  incomplete Transactions to TxStatus.NEEDS_CLARIFICATION).
+  frozen AuditEntry, duplicate ID detection after trimming whitespace across
+  weights_map / approvals / participants / transactions / line_items, and O1
+  safeguard setting incomplete Transactions to TxStatus.NEEDS_CLARIFICATION).
 - Cross-entity business rules (payer_id / refund_recipient_id / weights_map keys
   existing in participants, parent_tx_id pointing to a valid EXPENSE,
   sum(line_items.amount) == gross_amount, total refunds <= net expense)
@@ -139,6 +140,72 @@ def _ensure_non_empty_str(value: Any, field_name: str) -> str:
     return cleaned
 
 
+def _normalize_weights_map(
+    raw_weights: Mapping[Any, Any],
+    *,
+    item_id: str,
+    item_name: str = "",
+) -> dict[str, int]:
+    """Normalize weights_map keys and reject duplicate IDs after trimming whitespace.
+
+    Prevents silent overwrite (e.g. {'An': 2, ' An ': 1}) from altering balances.
+    """
+    if not isinstance(raw_weights, Mapping):
+        raise TypeError(
+            f"LineItem '{item_id}': 'weights_map' must be a mapping of participant_id -> int weight."
+        )
+
+    cleaned_weights: dict[str, int] = {}
+    seen_raw_keys: dict[str, Any] = {}
+    item_label = f"LineItem '{item_id}' ({item_name})" if item_name else f"LineItem '{item_id}'"
+
+    for raw_pid, raw_weight in raw_weights.items():
+        clean_pid = _ensure_non_empty_str(raw_pid, "weights_map key")
+        parsed_weight = _ensure_int_vnd(
+            raw_weight, f"weights_map[{raw_pid!r}]", allow_negative=False
+        )
+        if clean_pid in cleaned_weights:
+            prev_raw = seen_raw_keys[clean_pid]
+            prev_weight = cleaned_weights[clean_pid]
+            raise ValueError(
+                f"{item_label}: duplicate participant ID '{clean_pid}' after trimming whitespace "
+                f"(keys {prev_raw!r}: {prev_weight} vs {raw_pid!r}: {parsed_weight}). "
+                f"Please confirm the intended weight."
+            )
+        cleaned_weights[clean_pid] = parsed_weight
+        seen_raw_keys[clean_pid] = raw_pid
+
+    return cleaned_weights
+
+
+def _normalize_approvals_map(
+    raw_approvals: Mapping[Any, Any],
+) -> dict[str, ApprovalDecision]:
+    """Normalize approval keys and reject duplicate participant IDs after trimming whitespace."""
+    if not isinstance(raw_approvals, Mapping):
+        raise TypeError("'approvals' must be a mapping of participant_id -> ApprovalDecision.")
+
+    cleaned: dict[str, ApprovalDecision] = {}
+    seen_raw_keys: dict[str, Any] = {}
+
+    for raw_pid, raw_decision in raw_approvals.items():
+        clean_pid = _ensure_non_empty_str(raw_pid, "approvals key")
+        decision = _parse_enum(
+            ApprovalDecision, raw_decision, default=ApprovalDecision.PENDING
+        )
+        if clean_pid in cleaned:
+            prev_raw = seen_raw_keys[clean_pid]
+            prev_decision = cleaned[clean_pid].value
+            raise ValueError(
+                f"ApprovalState: duplicate participant ID '{clean_pid}' after trimming whitespace "
+                f"(keys {prev_raw!r}: '{prev_decision}' vs {raw_pid!r}: '{decision.value}')."
+            )
+        cleaned[clean_pid] = decision
+        seen_raw_keys[clean_pid] = raw_pid
+
+    return cleaned
+
+
 # =============================================================================
 # Entity 1: Participant
 # =============================================================================
@@ -197,13 +264,9 @@ class LineItem:
         if not self.weights_map:
             raise ValueError(f"LineItem '{self.item_id}': weights_map cannot be empty.")
 
-        cleaned_weights: dict[str, int] = {}
-        for pid, weight in self.weights_map.items():
-            clean_pid = _ensure_non_empty_str(pid, "weights_map key")
-            cleaned_weights[clean_pid] = _ensure_int_vnd(
-                weight, f"weights_map[{clean_pid}]", allow_negative=False
-            )
-        self.weights_map = cleaned_weights
+        self.weights_map = _normalize_weights_map(
+            self.weights_map, item_id=self.item_id, item_name=self.item_name
+        )
 
         if self.total_weight <= 0:
             raise ValueError(
@@ -232,22 +295,20 @@ class LineItem:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "LineItem":
+        item_id = _ensure_non_empty_str(data.get("item_id"), "item_id")
+        item_name = _ensure_non_empty_str(data.get("item_name"), "item_name")
         raw_weights = data.get("weights_map", {})
-        if not isinstance(raw_weights, Mapping):
-            raise TypeError("'weights_map' must be a mapping of participant_id -> int weight.")
+        cleaned_weights = _normalize_weights_map(
+            raw_weights, item_id=item_id, item_name=item_name
+        )
         return cls(
-            item_id=_ensure_non_empty_str(data.get("item_id"), "item_id"),
-            item_name=_ensure_non_empty_str(data.get("item_name"), "item_name"),
+            item_id=item_id,
+            item_name=item_name,
             amount=_ensure_int_vnd(data["amount"], "amount", allow_negative=False),
             split_type=_parse_enum(
                 SplitType, data.get("split_type"), default=SplitType.SHARED
             ),
-            weights_map={
-                _ensure_non_empty_str(k, "weights_map key"): _ensure_int_vnd(
-                    v, f"weights_map[{k}]", allow_negative=False
-                )
-                for k, v in raw_weights.items()
-            },
+            weights_map=cleaned_weights,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -300,6 +361,15 @@ class Transaction:
             raise ValueError(
                 f"Transaction '{self.tx_id}': REFUND cannot have non-zero discount_amount."
             )
+
+        seen_item_ids: set[str] = set()
+        for li in self.line_items:
+            if li.item_id in seen_item_ids:
+                raise ValueError(
+                    f"Transaction '{self.tx_id}': duplicate line item ID '{li.item_id}' "
+                    f"after trimming whitespace."
+                )
+            seen_item_ids.add(li.item_id)
 
         self.proof_ref = "" if self.proof_ref is None else str(self.proof_ref).strip()
         self.status = _parse_enum(TxStatus, self.status, default=TxStatus.VALID)
@@ -576,12 +646,12 @@ class ApprovalState:
         self.workflow_state = _parse_enum(
             WorkflowState, self.workflow_state, default=WorkflowState.DRAFT
         )
-        self.approvals = {
-            _ensure_non_empty_str(k, "approvals key"): _parse_enum(
-                ApprovalDecision, v, default=ApprovalDecision.PENDING
-            )
-            for k, v in self.approvals.items()
-        }
+        self.approvals = _normalize_approvals_map(self.approvals)
+
+    @property
+    def is_locked_or_settled(self) -> bool:
+        """True only when Agreement Gate has been passed (LOCKED or SETTLED)."""
+        return self.workflow_state in (WorkflowState.LOCKED, WorkflowState.SETTLED)
 
     def reset_approvals(self, participant_ids: list[str]) -> None:
         """Reset all participant decisions to PENDING (called after edits/new version)."""
@@ -604,6 +674,8 @@ class ApprovalState:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ApprovalState":
+        raw_approvals = data.get("approvals", {})
+        cleaned_approvals = _normalize_approvals_map(raw_approvals)
         return cls(
             version=_ensure_int_vnd(
                 data.get("version", 1), "version", allow_negative=False
@@ -611,12 +683,7 @@ class ApprovalState:
             workflow_state=_parse_enum(
                 WorkflowState, data.get("workflow_state"), default=WorkflowState.DRAFT
             ),
-            approvals={
-                str(k): _parse_enum(
-                    ApprovalDecision, v, default=ApprovalDecision.PENDING
-                )
-                for k, v in data.get("approvals", {}).items()
-            },
+            approvals=cleaned_approvals,
             audit_log=[AuditEntry.from_dict(e) for e in data.get("audit_log", [])],
         )
 
@@ -651,14 +718,16 @@ class TripLedger:
         for p in self.participants:
             if p.participant_id in seen_pids:
                 raise ValueError(
-                    f"Duplicate participant_id detected: '{p.participant_id}'."
+                    f"Duplicate participant_id detected after trimming whitespace: '{p.participant_id}'."
                 )
             seen_pids.add(p.participant_id)
 
         seen_tx_ids: set[str] = set()
         for tx in self.transactions:
             if tx.tx_id in seen_tx_ids:
-                raise ValueError(f"Duplicate tx_id detected: '{tx.tx_id}'.")
+                raise ValueError(
+                    f"Duplicate tx_id detected after trimming whitespace: '{tx.tx_id}'."
+                )
             seen_tx_ids.add(tx.tx_id)
 
         if self.participants and not self.approval_state.approvals:
@@ -666,6 +735,16 @@ class TripLedger:
 
     def active_participant_ids(self) -> list[str]:
         return [p.participant_id for p in self.participants if p.active]
+
+    def is_locked_or_settled(self) -> bool:
+        """Return True iff the ledger has passed the Agreement Gate (LOCKED / SETTLED)."""
+        return self.approval_state.is_locked_or_settled
+
+    def visible_transfers(self) -> list[Transfer]:
+        """Return settlement transfers only when ledger is LOCKED or SETTLED."""
+        if not self.is_locked_or_settled():
+            return []
+        return list(self.transfers)
 
     def get_participant(self, participant_id: str) -> Participant | None:
         for p in self.participants:
