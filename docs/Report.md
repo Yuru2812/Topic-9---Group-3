@@ -223,13 +223,15 @@ flowchart TD
     NEG -- "Có" --> ERR_NEG["Lỗi: Equal discount làm net_share âm"] --> I
     NEG -- "Không" --> FS["fair_share[p] += gross_share[p] - discount_share[p]"]
     DP --> FS
-    FS --> NET["3. NetBalance[p] = Paid[p] - RefundReceived[p] - FairShare[p]"]
-    R1 --> NET
+    FS --> MORE{"Còn tx chưa duyệt?"}
+    R1 --> MORE
+    MORE -- "Có (tx kế tiếp)" --> T
+    MORE -- "Không (hết tx)" --> NET["3. NetBalance[p] = Paid[p] - RefundReceived[p] - FairShare[p]"]
     NET --> INV{"Kiểm tra bất biến:<br/>SUM(NetBalance[p]) == 0?"}
     INV -- "Sai" --> ERR_INV["Lỗi bất biến bảo toàn tiền"] --> I
     INV -- "Đúng (= 0)" --> GATE["4. Mở Cổng đồng thuận (DRAFT -> PENDING_REVIEW, version v)"]
     GATE --> AP{"100% thành viên APPROVED?"}
-    AP -- "Có >= 1 DISPUTED" --> D1["Mở khóa sửa (-> DRAFT):<br/>version += 1, reset duyệt PENDING & ghi Audit Log"] --> I
+    AP -- "Có DISPUTED / Chủ sổ mở sửa" --> D1["Mở khóa sửa (-> DRAFT):<br/>version += 1, reset duyệt PENDING & ghi Audit Log"] --> I
     AP -- "Còn PENDING" --> GATE
     AP -- "100% APPROVED" --> LOCK["5. Khóa sổ (LOCKED) & 6. Greedy Matching<br/>Xuất <= N - 1 lệnh CK -> Xác nhận đã trả -> SETTLED"]
     LOCK --> END(["Kết thúc"])
